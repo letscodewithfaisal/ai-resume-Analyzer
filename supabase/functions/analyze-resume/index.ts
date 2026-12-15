@@ -2,7 +2,74 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 
-// Convert PDF bytes into Base64 for Gemini
+// ─────────────────────────────────────────────
+// Types
+// ─────────────────────────────────────────────
+
+type FeedbackTip = {
+  type: "good" | "improve";
+  tip: string;
+  explanation?: string;
+};
+
+type FeedbackSection = {
+  score: number;
+  tips: FeedbackTip[];
+};
+
+type ResumeFeedback = {
+  overallScore: number;
+  ATS: FeedbackSection;
+  toneAndStyle: FeedbackSection;
+  content: FeedbackSection;
+  structure: FeedbackSection;
+  skills: FeedbackSection;
+};
+
+type GeminiResponse = {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: string;
+      }>;
+    };
+  }>;
+  error?: {
+    message?: string;
+  };
+};
+
+type CreditSource = "free" | "premium";
+
+const GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen",
+];
+
+const RETRYABLE_STATUS_CODES = [429, 500, 502, 503, 504];
+
+const REQUEST_TIMEOUT_MS = 16_000;
+const TOTAL_AI_TIMEOUT_MS = 60_000;
+const RETRY_DELAY_MS = 900;
+const MAX_PDF_SIZE = 10 * 1024 * 1024;
+
+// ─────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}
+
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   const chunkSize = 0x8000;
@@ -16,641 +83,703 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
-// Gemini models: lightweight model first, followed by fallbacks
-const GEMINI_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.8-flash",
-  "gemini-4-hydrogen",
-];
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-// HTTP errors that may be temporary
-const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
+function cleanGeminiJson(text: string): string {
+  return text
+    .replace(/```json/gi, "")
+    .replace(/```/g, "")
+    .trim();
+}
 
-// Time limits
-const REQUEST_TIMEOUT_MS = 12_000;
-const TOTAL_AI_TIMEOUT_MS = 50_000;
-const RETRY_DELAY_MS = 800;
-
-// Refund the exact credit transaction if analysis fails
-async function refundAnalysisCredit(
-  transactionId: number,
-  userId: string,
-  source: "free" | "premium"
-): Promise<void> {
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
-  if (!supabaseUrl || !serviceRoleKey) {
-    throw new Error("Supabase refund configuration is missing.");
-  }
-
-  const response = await fetch(
-    `${supabaseUrl}/rest/v1/rpc/refund_user_credit`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-      },
-      body: JSON.stringify({
-        p_transaction_id: transactionId,
-        p_user_id: userId,
-        p_credit_source: source,
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(
-      `Credit refund failed with status ${response.status}.`
-    );
-  }
-
-  const result = await response.json();
-
-  if (!result.success) {
-    throw new Error(
-      result.message || "Credit refund failed."
-    );
-  }
-
-  console.log(
-    `Analysis ${source} credit refunded. Transaction: ${transactionId}`
+function isObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
   );
 }
 
-// Send a request to Gemini with a timeout
+// ─────────────────────────────────────────────
+// Feedback validation
+// ─────────────────────────────────────────────
+
+function isValidTip(
+  value: unknown,
+  section: string,
+): value is FeedbackTip {
+  if (!isObject(value)) return false;
+
+  if (
+    value.type !== "good" &&
+    value.type !== "improve"
+  ) {
+    return false;
+  }
+
+  if (
+    typeof value.tip !== "string" ||
+    value.tip.trim().length === 0
+  ) {
+    return false;
+  }
+
+  if (section !== "ATS") {
+    return (
+      typeof value.explanation === "string" &&
+      value.explanation.trim().length > 0
+    );
+  }
+
+  return true;
+}
+
+function validateFeedback(value: unknown): value is ResumeFeedback {
+  if (!isObject(value)) return false;
+
+  if (
+    typeof value.overallScore !== "number" ||
+    !Number.isFinite(value.overallScore) ||
+    value.overallScore < 0 ||
+    value.overallScore > 100
+  ) {
+    return false;
+  }
+
+  const requiredSections = [
+    "ATS",
+    "toneAndStyle",
+    "content",
+    "structure",
+    "skills",
+  ] as const;
+
+  for (const section of requiredSections) {
+    const sectionData = value[section];
+
+    if (!isObject(sectionData)) {
+      console.error(`Invalid feedback section: ${section}`);
+      return false;
+    }
+
+    if (
+      typeof sectionData.score !== "number" ||
+      !Number.isFinite(sectionData.score) ||
+      sectionData.score < 0 ||
+      sectionData.score > 100
+    ) {
+      console.error(`Invalid score in section: ${section}`);
+      return false;
+    }
+
+    if (
+      !Array.isArray(sectionData.tips) ||
+      sectionData.tips.length < 3 ||
+      sectionData.tips.length > 4
+    ) {
+      console.error(
+        `Invalid number of tips in section: ${section}`,
+        sectionData.tips,
+      );
+      return false;
+    }
+
+    for (let i = 0; i < sectionData.tips.length; i++) {
+      if (!isValidTip(sectionData.tips[i], section)) {
+        console.error(
+          `Invalid tip in ${section}, index ${i}`,
+          sectionData.tips[i],
+        );
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+// ─────────────────────────────────────────────
+// Gemini request
+// ─────────────────────────────────────────────
+
 async function requestGemini(
-  model: string,
+  pdfBase64: string,
   apiKey: string,
-  prompt: string,
-  base64PDF: string,
-  timeoutMs: number
-): Promise<{ status: number; body: string }> {
-  const controller = new AbortController();
+  jobTitle: string,
+  jobDescription: string,
+): Promise<ResumeFeedback> {
+  const startTime = Date.now();
 
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
+  const prompt = `
+You are an expert ATS resume analyst and professional career coach.
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: "application/pdf",
-                    data: base64PDF,
-                  },
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.2,
-          },
-        }),
-        signal: controller.signal,
-      }
-    );
+Analyze the provided resume PDF carefully.
 
-    const body = await response.text();
+JOB CONTEXT:
 
-    return {
-      status: response.status,
-      body,
-    };
-  } finally {
-    clearTimeout(timeout);
-  }
-}
+Job title: ${jobTitle}
 
-// Try Gemini models with bounded retries and fallback handling
-async function analyzeWithGemini(
-  apiKey: string,
-  prompt: string,
-  base64PDF: string
-): Promise<{ status: number; body: string; model: string }> {
-  const deadline = Date.now() + TOTAL_AI_TIMEOUT_MS;
+Job description:
+${jobDescription}
 
-  let lastError: unknown = null;
+If the job description says that no specific job description was provided,
+perform a general ATS resume review.
 
-  for (let modelIndex = 0; modelIndex < GEMINI_MODELS.length; modelIndex++) {
-    const model = GEMINI_MODELS[modelIndex];
+For targeted analysis, evaluate how well the resume matches the supplied
+job title and job description.
 
-    console.log(`Trying Gemini model: ${model}`);
+Return ONLY valid JSON. Do not include markdown, code fences, or explanations
+outside the JSON.
 
-    // First attempt, with at most one retry for temporary HTTP errors
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const remainingTime = deadline - Date.now();
-
-      if (remainingTime < 1_000) {
-        console.warn("Total Gemini request time limit reached.");
-        break;
-      }
-
-      const timeoutMs = Math.min(
-        REQUEST_TIMEOUT_MS,
-        remainingTime
-      );
-
-      try {
-        const result = await requestGemini(
-          model,
-          apiKey,
-          prompt,
-          base64PDF,
-          timeoutMs
-        );
-
-        if (result.status >= 200 && result.status < 300) {
-          console.log(`Gemini succeeded using ${model}`);
-
-          return {
-            ...result,
-            model,
-          };
-        }
-
-        console.error(
-          `Gemini ${model} returned HTTP ${result.status}:`,
-          result.body
-        );
-
-        lastError = new Error(
-          `${model} returned HTTP ${result.status}`
-        );
-
-        // Don't retry errors that are unlikely to recover automatically
-        if (!RETRYABLE_STATUSES.includes(result.status)) {
-          return {
-            ...result,
-            model,
-          };
-        }
-
-        if (attempt === 0) {
-          const delay = RETRY_DELAY_MS;
-
-          // Keep enough time for the next fallback model.
-          const remainingAfterDelay =
-            deadline - Date.now() - delay;
-
-          const fallbackModels =
-            GEMINI_MODELS.length - modelIndex - 1;
-
-          const fallbackTimeNeeded =
-            fallbackModels * REQUEST_TIMEOUT_MS;
-
-          const enoughTimeForRetry =
-            remainingAfterDelay >=
-            REQUEST_TIMEOUT_MS + fallbackTimeNeeded;
-
-          if (enoughTimeForRetry) {
-            console.warn(
-              `Temporary HTTP ${result.status} from ${model}. Retrying once.`
-            );
-
-            await new Promise((resolve) =>
-              setTimeout(resolve, delay)
-            );
-
-            continue;
-          }
-        }
-
-        console.warn(
-          `${model} is unavailable. Moving to the next model.`
-        );
-
-        break;
-      } catch (error) {
-        lastError = error;
-
-        console.error(
-          `Gemini ${model} request failed:`,
-          error
-        );
-
-        if (
-          error instanceof Error &&
-          error.name === "AbortError"
-        ) {
-          console.warn(
-            `${model} timed out. Trying the next model.`
-          );
-        }
-
-        // Move to the next model after a network error or timeout
-        break;
-      }
-    }
-  }
-
-  console.error(
-    "All Gemini models failed:",
-    lastError
-  );
-
-  throw new Error(
-    "AI analysis is temporarily unavailable. Please try again later."
-  );
-}
-
-export default {
-  fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
-    let creditTransactionId: number | null = null;
-    let authenticatedUserId: string | null = null;
-    let creditSource: "free" | "premium" | null = null;
-
-    try {
-      if (req.method !== "POST") {
-        return Response.json(
-          {
-            success: false,
-            error: "Method not allowed",
-          },
-          { status: 405 }
-        );
-      }
-
-      // Verify authenticated user
-      const userId = ctx.userClaims?.id;
-
-      if (!userId) {
-        return Response.json(
-          {
-            success: false,
-            error: "Authentication required",
-          },
-          { status: 401 }
-        );
-      }
-
-      authenticatedUserId = userId;
-
-      const { resumePath, jobTitle, jobDescription } =
-        await req.json();
-
-      if (!resumePath || typeof resumePath !== "string") {
-        return Response.json(
-          {
-            success: false,
-            error: "Resume path is required",
-          },
-          { status: 400 }
-        );
-      }
-
-      // Ensure resume belongs to the authenticated user
-      if (!resumePath.startsWith(`${userId}/`)) {
-        return Response.json(
-          {
-            success: false,
-            error: "You cannot access this resume",
-          },
-          { status: 403 }
-        );
-      }
-
-      // Download resume from Supabase Storage
-      const { data: resumeFile, error: downloadError } =
-        await ctx.supabase.storage
-          .from("resumes")
-          .download(resumePath);
-
-      if (downloadError || !resumeFile) {
-        console.error("Resume download error:", downloadError);
-
-        return Response.json(
-          {
-            success: false,
-            error: "Failed to download resume",
-          },
-          { status: 400 }
-        );
-      }
-
-      if (resumeFile.type !== "application/pdf") {
-        return Response.json(
-          {
-            success: false,
-            error: "Only PDF resumes are supported",
-          },
-          { status: 400 }
-        );
-      }
-
-      // Check Gemini API key before consuming a credit
-      const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
-
-      if (!geminiApiKey) {
-        throw new Error("Gemini API key is not configured.");
-      }
-
-      // Convert PDF to Base64
-      const pdfBuffer = await resumeFile.arrayBuffer();
-      const base64PDF = arrayBufferToBase64(pdfBuffer);
-
-      // Deduct exactly one analysis credit
-      const { data: creditResult, error: creditError } =
-        await ctx.supabase.rpc("consume_user_credit", {
-          p_credit_type: "analysis",
-        });
-
-      if (creditError) {
-        console.error("Credit deduction failed:", creditError);
-
-        throw new Error(
-          "Unable to verify your analysis credits. Please try again."
-        );
-      }
-
-      if (!creditResult?.success) {
-        return Response.json(
-          {
-            success: false,
-            code: "NO_CREDITS",
-            error:
-              "You have used all your free resume analysis credits.",
-            remaining: 0,
-          },
-          { status: 402 }
-        );
-      }
-
-      // Save and validate the exact transaction ID
-      const transactionId = Number(
-        creditResult.transaction_id
-      );
-
-      if (!Number.isSafeInteger(transactionId)) {
-        console.error(
-          "Invalid credit transaction returned:",
-          creditResult
-        );
-
-        throw new Error(
-          "Could not verify the credit transaction."
-        );
-      }
-
-      // Validate and save the credit source
-      const source = creditResult.credit_source;
-
-      if (source !== "free" && source !== "premium") {
-        throw new Error("Invalid credit source returned.");
-      }
-
-      creditSource = source;
-      creditTransactionId = transactionId;
-
-      console.log(
-        `Analysis ${source} credit deducted for ${userId}. Remaining: ${creditResult.remaining}`
-      );
-
-      // Resume analysis prompt
-      const prompt = `
-You are an expert ATS resume analyzer.
-
-Analyze the uploaded resume against the job information below.
-
-Job Title: ${jobTitle || "Not provided"}
-
-Job Description: ${jobDescription || "Not provided"}
-
-Evaluate the resume carefully and honestly.
-
-Return ONLY a valid JSON object with this exact structure:
+Use this exact JSON structure:
 
 {
-  "overallScore": 0,
+  "overallScore": 75,
   "ATS": {
-    "score": 0,
-    "tips": [
-      { "type": "good", "tip": "Example" },
-      { "type": "improve", "tip": "Example" }
-    ]
-  },
-  "toneAndStyle": {
-    "score": 0,
+    "score": 75,
     "tips": [
       {
         "type": "good",
-        "tip": "Example",
-        "explanation": "Detailed explanation"
+        "tip": "Clear job title and relevant keywords"
+      },
+      {
+        "type": "improve",
+        "tip": "Add more role-specific keywords"
+      },
+      {
+        "type": "good",
+        "tip": "Consistent formatting"
+      }
+    ]
+  },
+  "toneAndStyle": {
+    "score": 75,
+    "tips": [
+      {
+        "type": "good",
+        "tip": "Professional tone",
+        "explanation": "The language is suitable for a professional resume."
+      },
+      {
+        "type": "improve",
+        "tip": "Use stronger action verbs",
+        "explanation": "Some descriptions could communicate achievements more clearly."
+      },
+      {
+        "type": "good",
+        "tip": "Clear communication",
+        "explanation": "The writing is generally easy to understand."
       }
     ]
   },
   "content": {
-    "score": 0,
+    "score": 75,
     "tips": [
       {
         "type": "good",
-        "tip": "Example",
-        "explanation": "Detailed explanation"
+        "tip": "Relevant experience",
+        "explanation": "The resume includes experience relevant to the target role."
+      },
+      {
+        "type": "improve",
+        "tip": "Add measurable achievements",
+        "explanation": "Include genuine numbers or outcomes where available."
+      },
+      {
+        "type": "good",
+        "tip": "Relevant projects",
+        "explanation": "The projects help demonstrate practical skills."
       }
     ]
   },
   "structure": {
-    "score": 0,
+    "score": 75,
     "tips": [
       {
         "type": "good",
-        "tip": "Example",
-        "explanation": "Detailed explanation"
+        "tip": "Clear section headings",
+        "explanation": "The resume sections are easy to identify."
+      },
+      {
+        "type": "improve",
+        "tip": "Improve spacing consistency",
+        "explanation": "Consistent spacing can improve readability."
+      },
+      {
+        "type": "good",
+        "tip": "Logical section order",
+        "explanation": "The information follows a reasonable sequence."
       }
     ]
   },
   "skills": {
-    "score": 0,
+    "score": 75,
     "tips": [
       {
         "type": "good",
-        "tip": "Example",
-        "explanation": "Detailed explanation"
+        "tip": "Relevant technical skills",
+        "explanation": "The listed skills are relevant to the candidate's background."
+      },
+      {
+        "type": "improve",
+        "tip": "Include missing relevant skills",
+        "explanation": "Add relevant skills only if the candidate genuinely possesses them."
+      },
+      {
+        "type": "good",
+        "tip": "Organized skills section",
+        "explanation": "The skills are presented in an identifiable section."
       }
     ]
   }
 }
 
-Rules:
-- All scores must be between 0 and 100.
-- Provide 3-4 useful tips per category.
-- Tip type must be "good" or "improve".
-- Be specific and practical.
-- Do not invent qualifications or experience.
-- Compare the resume with the supplied job information.
-- Return JSON only, without Markdown or explanations outside JSON.
+STRICT REQUIREMENTS:
+
+1. Include all six top-level fields shown above.
+2. Include exactly these five analysis sections:
+   ATS, toneAndStyle, content, structure, skills.
+3. Every score must be a number between 0 and 100.
+4. Every section must contain 3 or 4 tips.
+5. Every tip must have:
+   - type: "good" or "improve"
+   - tip: a meaningful, non-empty string.
+6. Every tip outside the ATS section must also have a meaningful,
+   non-empty explanation.
+7. ATS tips do not require an explanation.
+8. Evaluate the actual resume, not the sample values above.
+9. Do not invent education, experience, projects, achievements,
+   skills, or certifications.
+10. Make recommendations specific to the actual resume.
+11. For targeted analysis, compare the resume against the supplied job
+    description without claiming the candidate has skills they do not list.
+12. Return valid JSON only.
 `;
 
-      // Analyze using Gemini with controlled retries and fallbacks
-      const { status, body, model } = await analyzeWithGemini(
-        geminiApiKey,
-        prompt,
-        base64PDF
-      );
+  let lastError = "Gemini analysis failed.";
 
-      if (status < 200 || status >= 300) {
-        console.error(
-          `Gemini returned unsuccessful status ${status}:`,
-          body
-        );
-
-        throw new Error(
-          "AI analysis is temporarily unavailable. Please try again."
-        );
-      }
-
-      // Parse Gemini response
-      let geminiData;
-
-      try {
-        geminiData = JSON.parse(body);
-      } catch {
-        console.error(
-          "Gemini returned invalid response JSON:",
-          body
-        );
-
-        throw new Error("Gemini returned an invalid response.");
-      }
-
-      const feedbackText =
-        geminiData.candidates?.[0]?.content?.parts
-          ?.map((part: { text?: string }) => part.text || "")
-          .join("");
-
-      if (!feedbackText) {
-        console.error(
-          "Gemini returned an empty response:",
-          JSON.stringify(geminiData)
-        );
-
-        throw new Error("Gemini returned an empty response.");
-      }
-
-      // Clean and parse Gemini's feedback JSON
-      let feedback;
-
-      try {
-        let cleanedJson = feedbackText.trim();
-
-        cleanedJson = cleanedJson
-          .replace(/^```(?:json)?\s*/i, "")
-          .replace(/\s*```$/, "");
-
-        cleanedJson = cleanedJson.replace(
-          /,\s*-\s*("explanation"\s*:)/g,
-          ", $1"
-        );
-
-        feedback = JSON.parse(cleanedJson);
-      } catch {
-        console.error(
-          "Invalid Gemini feedback JSON:",
-          feedbackText
-        );
-
-        throw new Error(
-          "AI returned an invalid analysis format. Please try again."
-        );
-      }
-
-      // Validate required feedback sections
-      const requiredSections = [
-        "ATS",
-        "toneAndStyle",
-        "content",
-        "structure",
-        "skills",
-      ];
-
-      const isValidScore = (score: unknown) =>
-        typeof score === "number" &&
-        Number.isFinite(score) &&
-        score >= 0 &&
-        score <= 100;
-
-      if (
-        !feedback ||
-        !isValidScore(feedback.overallScore) ||
-        requiredSections.some(
-          (section) =>
-            !feedback[section] ||
-            !isValidScore(feedback[section].score) ||
-            !Array.isArray(feedback[section].tips)
-        )
-      ) {
-        throw new Error(
-          "AI returned incomplete or invalid resume feedback."
-        );
-      }
-
-      console.log(
-        `Resume analysis completed for ${userId} using ${model}`
-      );
-
-      // Success: keep the deducted credit
-      return Response.json({
-        success: true,
-        feedback,
-        modelUsed: model,
-        creditsRemaining: creditResult.remaining,
-      });
-    } catch (error) {
-      console.error("Resume analysis error:", error);
-
-      // Refund only if a credit was successfully deducted
-      if (
-        creditTransactionId !== null &&
-        authenticatedUserId !== null &&
-        creditSource !== null
-      ) {
-        try {
-          await refundAnalysisCredit(
-            creditTransactionId,
-            authenticatedUserId,
-            creditSource
-          );
-        } catch (refundError) {
-          console.error(
-            "IMPORTANT: Analysis credit refund failed:",
-            refundError
-          );
-        }
-      }
-
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Something went wrong during resume analysis.";
-
-      const unavailable = message.includes(
-        "temporarily unavailable"
-      );
-
-      return Response.json(
-        {
-          success: false,
-          error: message,
-        },
-        {
-          status: unavailable ? 503 : 500,
-        }
-      );
+  for (const model of GEMINI_MODELS) {
+    if (Date.now() - startTime >= TOTAL_AI_TIMEOUT_MS) {
+      throw new Error("Resume analysis timed out. Please try again.");
     }
-  }),
-};
+
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+      () => controller.abort(),
+      REQUEST_TIMEOUT_MS,
+    );
+
+    try {
+      console.log(`Trying Gemini model: ${model}`);
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: prompt },
+                  {
+                    inline_data: {
+                      mime_type: "application/pdf",
+                      data: pdfBase64,
+                    },
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+            },
+          }),
+        },
+      );
+
+      clearTimeout(timeout);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+
+        console.error(
+          `Gemini ${model} returned ${response.status}:`,
+          errorText,
+        );
+
+        lastError = `Gemini returned status ${response.status}.`;
+
+        if (RETRYABLE_STATUS_CODES.includes(response.status)) {
+          await sleep(RETRY_DELAY_MS);
+          continue;
+        }
+
+        throw new Error(lastError);
+      }
+
+      const result = (await response.json()) as GeminiResponse;
+
+      const generatedText =
+        result.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text ?? "")
+          .join("")
+          .trim();
+
+      if (!generatedText) {
+        lastError = "Gemini returned an empty response.";
+        console.error(lastError);
+        continue;
+      }
+
+      const cleanedJson = cleanGeminiJson(generatedText);
+
+      let parsedFeedback: unknown;
+
+      try {
+        parsedFeedback = JSON.parse(cleanedJson);
+      } catch (error) {
+        console.error("Gemini returned invalid JSON:", error);
+        lastError = "AI returned an invalid response format.";
+        continue;
+      }
+
+      if (!validateFeedback(parsedFeedback)) {
+        lastError = "AI returned incomplete or invalid feedback tips.";
+        console.error(lastError);
+        continue;
+      }
+
+      console.log(`Resume analysis succeeded using ${model}`);
+
+      return parsedFeedback;
+    } catch (error) {
+      clearTimeout(timeout);
+
+      if (error instanceof Error) {
+        lastError = error.message;
+
+        console.error(
+          `Gemini ${model} error:`,
+          error.message,
+        );
+      } else {
+        lastError = "Unknown Gemini error.";
+        console.error(error);
+      }
+
+      if (
+        error instanceof Error &&
+        error.name === "AbortError"
+      ) {
+        lastError = "Gemini request timed out.";
+      }
+    }
+  }
+
+  throw new Error(lastError);
+}
+
+// ─────────────────────────────────────────────
+// Supabase Edge Function
+// ─────────────────────────────────────────────
+
+Deno.serve(
+  withSupabase(
+    { auth: "user" },
+    async (req: Request, ctx) => {
+      if (req.method !== "POST") {
+        return jsonResponse(
+          { error: "Method not allowed." },
+          405,
+        );
+      }
+
+      let transactionId: number | null = null;
+      let userId: string | null = null;
+      let creditSource: CreditSource | null = null;
+
+      try {
+        const supabase = ctx.supabase;
+
+        const apiKey = Deno.env.get("GEMINI_API_KEY");
+
+        if (!apiKey) {
+          throw new Error("Gemini API key is not configured.");
+        }
+
+        // Verify authenticated user.
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+          return jsonResponse(
+            { error: "Unauthorized. Please sign in again." },
+            401,
+          );
+        }
+
+        userId = user.id;
+
+        // Read frontend request.
+        const body: unknown = await req.json();
+
+        if (!isObject(body)) {
+          return jsonResponse(
+            { error: "Invalid request body." },
+            400,
+          );
+        }
+
+        const resumePath = body.resumePath;
+        const jobTitle = body.jobTitle;
+        const jobDescription = body.jobDescription;
+
+        if (
+          typeof resumePath !== "string" ||
+          resumePath.trim().length === 0
+        ) {
+          return jsonResponse(
+            { error: "Resume file path is missing." },
+            400,
+          );
+        }
+
+        // Ensure the user can only access their own Storage files.
+        if (!resumePath.startsWith(`${userId}/`)) {
+          return jsonResponse(
+            { error: "You do not have permission to access this resume." },
+            403,
+          );
+        }
+
+        if (
+          typeof jobTitle !== "string" ||
+          jobTitle.trim().length === 0
+        ) {
+          return jsonResponse(
+            { error: "Job title is missing." },
+            400,
+          );
+        }
+
+        if (typeof jobDescription !== "string") {
+          return jsonResponse(
+            { error: "Invalid job description." },
+            400,
+          );
+        }
+
+        // Download PDF from Storage.
+        console.log("Downloading resume from Storage:", resumePath);
+
+        const {
+          data: pdfFile,
+          error: downloadError,
+        } = await supabase.storage
+          .from("resumes")
+          .download(resumePath);
+
+        if (downloadError || !pdfFile) {
+          console.error("Resume download error:", downloadError);
+
+          return jsonResponse(
+            { error: "Unable to download the resume PDF from Storage." },
+            400,
+          );
+        }
+
+        if (pdfFile.size > MAX_PDF_SIZE) {
+          return jsonResponse(
+            { error: "Resume PDF must be smaller than 10 MB." },
+            400,
+          );
+        }
+
+        if (pdfFile.size === 0) {
+          return jsonResponse(
+            { error: "The uploaded resume PDF is empty." },
+            400,
+          );
+        }
+
+        const pdfBase64 = arrayBufferToBase64(
+          await pdfFile.arrayBuffer(),
+        );
+
+        // ─────────────────────────────────────
+        // Deduct one analysis credit
+        // ─────────────────────────────────────
+
+        const {
+          data: creditResult,
+          error: creditError,
+        } = await supabase.rpc("consume_user_credit", {
+          p_credit_type: "analysis",
+        });
+
+        if (creditError) {
+          console.error("Credit deduction error:", creditError);
+
+          return jsonResponse(
+            {
+              error: "Unable to use your AI credit. Please try again.",
+            },
+            400,
+          );
+        }
+
+        if (
+          !isObject(creditResult) ||
+          creditResult.success !== true
+        ) {
+          return jsonResponse(
+            {
+              code: "NO_CREDITS",
+              error: "NO_CREDITS",
+            },
+            402,
+          );
+        }
+
+        // Capture the exact transaction for refunds.
+        const parsedTransactionId = Number(
+          creditResult.transaction_id,
+        );
+
+        if (
+          !Number.isSafeInteger(parsedTransactionId) ||
+          parsedTransactionId <= 0
+        ) {
+          throw new Error(
+            "Credit transaction returned an invalid transaction ID.",
+          );
+        }
+
+        if (
+          creditResult.credit_source !== "free" &&
+          creditResult.credit_source !== "premium"
+        ) {
+          throw new Error(
+            "Credit transaction returned an invalid credit source.",
+          );
+        }
+
+        transactionId = parsedTransactionId;
+        creditSource = creditResult.credit_source;
+
+        console.log(
+          `Analysis ${creditSource} credit deducted for ${userId}. Remaining: ${creditResult.remaining}`,
+        );
+
+        // ─────────────────────────────────────
+        // Run Gemini analysis
+        // ─────────────────────────────────────
+
+        const feedback = await requestGemini(
+          pdfBase64,
+          apiKey,
+          jobTitle.trim(),
+          jobDescription.trim(),
+        );
+
+        console.log("Resume analysis completed successfully.");
+
+        // Return feedback to upload.tsx.
+        // The frontend saves the resume record.
+        return jsonResponse({
+          success: true,
+          feedback,
+        });
+      } catch (error) {
+        console.error("Resume analysis error:", error);
+
+        // ─────────────────────────────────────
+        // Refund deducted credit if analysis fails
+        // ─────────────────────────────────────
+
+        if (
+          transactionId !== null &&
+          userId !== null &&
+          creditSource !== null
+        ) {
+          try {
+            const supabaseUrl = Deno.env.get("SUPABASE_URL");
+
+            const serviceRoleKey = Deno.env.get(
+              "SUPABASE_SERVICE_ROLE_KEY",
+            );
+
+            if (!supabaseUrl || !serviceRoleKey) {
+              throw new Error(
+                "Supabase refund configuration is missing.",
+              );
+            }
+
+            const refundResponse = await fetch(
+              `${supabaseUrl}/rest/v1/rpc/refund_user_credit`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "apikey": serviceRoleKey,
+                  "Authorization": `Bearer ${serviceRoleKey}`,
+                },
+                body: JSON.stringify({
+                  p_transaction_id: transactionId,
+                  p_user_id: userId,
+                  p_credit_source: creditSource,
+                }),
+              },
+            );
+
+            if (!refundResponse.ok) {
+              console.error(
+                "Credit refund failed:",
+                await refundResponse.text(),
+              );
+            } else {
+              const refundResult: unknown =
+                await refundResponse.json();
+
+              if (
+                isObject(refundResult) &&
+                refundResult.success === true
+              ) {
+                console.log(
+                  `Analysis ${creditSource} credit refunded. Transaction: ${transactionId}`,
+                );
+              } else {
+                console.error(
+                  "Credit refund returned an unsuccessful result:",
+                  refundResult,
+                );
+              }
+            }
+          } catch (refundError) {
+            console.error("Credit refund error:", refundError);
+          }
+        }
+
+        const message =
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred.";
+
+        return jsonResponse(
+          { error: message },
+          500,
+        );
+      }
+    },
+  ),
+);

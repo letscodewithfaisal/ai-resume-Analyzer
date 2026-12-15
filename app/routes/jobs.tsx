@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar";
 
 type Category =
@@ -29,82 +29,26 @@ type Job = {
 // Real job listings will be added when a live job API is connected.
 const jobs: Job[] = [];
 
-const categories: {
-  name: Category;
-  description: string;
-  icon: string;
-}[] = [
-  {
-    name: "All Jobs",
-    description: "Explore opportunities worldwide",
-    icon: "🌍",
-  },
-  {
-    name: "Remote Worldwide",
-    description: "Work remotely across the globe",
-    icon: "💻",
-  },
-  {
-    name: "Remote India",
-    description: "Remote opportunities in India",
-    icon: "🇮🇳",
-  },
-  {
-    name: "Gulf",
-    description: "Explore jobs across the Gulf",
-    icon: "🏙️",
-  },
-  {
-    name: "Europe",
-    description: "Discover European opportunities",
-    icon: "🇪🇺",
-  },
-  {
-    name: "International",
-    description: "Explore international careers",
-    icon: "✈️",
-  },
+const categories: { name: Category; description: string; icon: string }[] = [
+  { name: "All Jobs", description: "Explore opportunities worldwide", icon: "🌍" },
+  { name: "Remote Worldwide", description: "Work remotely across the globe", icon: "💻" },
+  { name: "Remote India", description: "Remote opportunities in India", icon: "🇮🇳" },
+  { name: "Gulf", description: "Explore jobs across the Gulf", icon: "🏙️" },
+  { name: "Europe", description: "Discover European opportunities", icon: "🇪🇺" },
+  { name: "International", description: "Explore international careers", icon: "✈️" },
 ];
 
-const gulfCountries = [
-  "UAE",
-  "Saudi Arabia",
-  "Qatar",
-  "Kuwait",
-  "Bahrain",
-  "Oman",
-];
+const gulfCountries = ["UAE", "Saudi Arabia", "Qatar", "Kuwait", "Bahrain", "Oman"];
 
 const europeanCountries = [
-  "Germany",
-  "United Kingdom",
-  "France",
-  "Netherlands",
-  "Ireland",
-  "Sweden",
-  "Switzerland",
-  "Norway",
-  "Denmark",
-  "Belgium",
-  "Spain",
-  "Italy",
-  "Portugal",
-  "Poland",
-  "Austria",
-  "Finland",
-  "Luxembourg",
-  "Czech Republic",
+  "Germany", "United Kingdom", "France", "Netherlands", "Ireland", "Sweden",
+  "Switzerland", "Norway", "Denmark", "Belgium", "Spain", "Italy", "Portugal",
+  "Poland", "Austria", "Finland", "Luxembourg", "Czech Republic",
 ];
 
 const internationalCountries = [
-  "United States",
-  "Canada",
-  "Australia",
-  "Singapore",
-  "Japan",
-  "New Zealand",
-  "South Korea",
-  "South Africa",
+  "United States", "Canada", "Australia", "Singapore",
+  "Japan", "New Zealand", "South Korea", "South Africa",
 ];
 
 const gulfSet = new Set(gulfCountries);
@@ -114,26 +58,18 @@ function getCategoryMatch(job: Job, category: Category): boolean {
   switch (category) {
     case "Remote Worldwide":
       return job.workMode === "Remote";
-
     case "Remote India":
-      return (
-        job.workMode === "Remote" &&
-        job.country.toLowerCase() === "india"
-      );
-
+      return job.workMode === "Remote" && job.country.toLowerCase() === "india";
     case "Gulf":
       return gulfSet.has(job.country);
-
     case "Europe":
       return europeSet.has(job.country);
-
     case "International":
       return (
         !gulfSet.has(job.country) &&
         !europeSet.has(job.country) &&
         job.country.toLowerCase() !== "india"
       );
-
     default:
       return true;
   }
@@ -149,6 +85,17 @@ export default function Jobs() {
   const [experience, setExperience] = useState("");
   const [showFilters, setShowFilters] = useState(false);
 
+  // Temporary announcement shown whenever the Jobs page opens.
+  const [showAnnouncement, setShowAnnouncement] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setShowAnnouncement(false);
+    }, 4600);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
       const searchText = keyword.trim().toLowerCase();
@@ -158,24 +105,19 @@ export default function Jobs() {
         !searchText ||
         job.title.toLowerCase().includes(searchText) ||
         job.company.toLowerCase().includes(searchText) ||
-        job.skills.some((skill) =>
-          skill.toLowerCase().includes(searchText),
-        );
+        job.skills.some((skill) => skill.toLowerCase().includes(searchText));
 
       const matchesLocation =
         !locationText ||
         job.location.toLowerCase().includes(locationText) ||
         job.country.toLowerCase().includes(locationText) ||
         job.region.toLowerCase().includes(locationText) ||
-        (locationText.includes("remote") &&
-          job.workMode === "Remote");
+        (locationText.includes("remote") && job.workMode === "Remote");
 
       const matchesCountry = !country || job.country === country;
       const matchesWorkMode = !workMode || job.workMode === workMode;
-      const matchesEmployment =
-        !employmentType || job.employmentType === employmentType;
-      const matchesExperience =
-        !experience || job.experience === experience;
+      const matchesEmployment = !employmentType || job.employmentType === employmentType;
+      const matchesExperience = !experience || job.experience === experience;
       const matchesCategory = getCategoryMatch(job, category);
 
       return (
@@ -254,20 +196,122 @@ export default function Jobs() {
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0b12] dark:text-white">
       <Navbar />
 
+      {/* ANIMATED COMING SOON ANNOUNCEMENT */}
+      {showAnnouncement && (
+        <>
+          <style>
+            {`
+              @keyframes jobsAnnouncement {
+                0% {
+                  opacity: 0;
+                  transform: translateY(35px) scale(0.90);
+                }
+                12% {
+                  opacity: 1;
+                  transform: translateY(0) scale(1);
+                }
+                78% {
+                  opacity: 1;
+                  transform: translateY(0) scale(1);
+                }
+                100% {
+                  opacity: 0;
+                  transform: translateY(-35px) scale(0.96);
+                }
+              }
+
+              .jobs-announcement {
+                animation: jobsAnnouncement 6.6s ease-in-out forwards;
+              }
+
+              @media (prefers-reduced-motion: reduce) {
+                .jobs-announcement {
+                  animation: none;
+                }
+              }
+            `}
+          </style>
+
+          {/* CENTERED POPUP */}
+          <div className="pointer-events-none fixed inset-0 z-100 flex items-center justify-center px-4">
+            <div
+              role="status"
+              aria-live="polite"
+              className="jobs-announcement pointer-events-auto relative w-full max-w-xl"
+            >
+              <div className="relative overflow-hidden rounded-3xl border border-violet-300/30 bg-[#15102b]/95 p-7 text-center text-white shadow-2xl shadow-violet-950/50 backdrop-blur-xl sm:p-10">
+                {/* Background glow effects */}
+                <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-fuchsia-500/25 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-16 -left-12 h-40 w-40 rounded-full bg-violet-500/25 blur-3xl" />
+
+                <div className="relative flex flex-col items-center">
+                  {/* Icon */}
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-violet-300/25 bg-linear-to-br from-violet-500/30 to-fuchsia-500/20 text-4xl shadow-lg shadow-violet-500/20">
+                    🚀
+                  </div>
+
+                  {/* Labels */}
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <span className="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">
+                      HammerCV Update
+                    </span>
+
+                    <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-3 py-1 text-[10px] font-bold tracking-wider text-amber-200">
+                      COMING SOON
+                    </span>
+                  </div>
+
+                  {/* Heading */}
+                  <h3 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                    We're building something exciting!
+                  </h3>
+
+                  {/* Description */}
+                  <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate-300 sm:text-base">
+                    Find Jobs is currently under development. We're working
+                    to bring you exciting career opportunities soon.
+                  </p>
+
+                  {/* Status indicator */}
+                  <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-violet-300/15 bg-violet-400/10 px-4 py-2">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                    <span className="text-xs font-semibold text-violet-200">
+                      Something great is on its way
+                    </span>
+                  </div>
+                </div>
+
+                {/* Animated progress bar */}
+                <div className="relative mt-8 h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full w-full origin-left rounded-full bg-linear-to-r from-violet-400 via-fuchsia-400 to-pink-400 animate-[announcementProgress_6.6s_linear_forwards]" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <style>
+            {`
+              @keyframes announcementProgress {
+                from { transform: scaleX(1); }
+                to { transform: scaleX(0); }
+              }
+            `}
+          </style>
+        </>
+      )}
+
       <main className="w-full px-3 pb-16 pt-6 sm:px-5 lg:px-7 xl:px-9">
 
-        {/* OPPORTUNITY EXPLORER - FIRST SECTION */}
+        {/* OPPORTUNITY EXPLORER */}
         <section className="mb-12">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">
                 Explore opportunities
               </p>
-
               <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
                 Opportunity Explorer
               </h2>
-
               <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                 Choose where and how you want to work.
               </p>
@@ -295,7 +339,6 @@ export default function Jobs() {
                     <span className="text-4xl transition-transform duration-300 group-hover:scale-125 group-hover:rotate-6">
                       {item.icon}
                     </span>
-
                     <span
                       className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                         active
@@ -310,11 +353,9 @@ export default function Jobs() {
                   <h3 className="relative mt-6 text-lg font-extrabold transition-colors group-hover:text-violet-600">
                     {item.name}
                   </h3>
-
                   <p className="relative mt-2 text-sm text-slate-500 dark:text-slate-400">
                     {item.description}
                   </p>
-
                   <div className="relative mt-5 h-1 w-10 rounded-full bg-violet-200 transition-all duration-300 group-hover:w-20 group-hover:bg-violet-600" />
                 </button>
               );
@@ -325,7 +366,6 @@ export default function Jobs() {
         {/* HERO SECTION */}
         <section className="relative overflow-hidden rounded-3xl bg-[#100d25] text-white">
           <div className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-violet-600/30 blur-3xl" />
-
           <div className="pointer-events-none absolute -bottom-40 left-1/3 h-96 w-96 rounded-full bg-fuchsia-600/20 blur-3xl" />
 
           <div className="relative px-5 pb-10 pt-12 sm:px-10 sm:pb-12 sm:pt-16 lg:px-14">
@@ -360,15 +400,10 @@ export default function Jobs() {
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-2xl text-violet-700">
                     ⌕
                   </div>
-
                   <div className="min-w-0 flex-1">
-                    <label
-                      htmlFor="job-keyword"
-                      className="block text-sm font-extrabold text-slate-800"
-                    >
+                    <label htmlFor="job-keyword" className="block text-sm font-extrabold text-slate-800">
                       What are you looking for?
                     </label>
-
                     <input
                       id="job-keyword"
                       type="text"
@@ -378,7 +413,6 @@ export default function Jobs() {
                       className="mt-2 w-full border-0 bg-transparent p-0 text-base text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
                     />
                   </div>
-
                   {keyword && (
                     <button
                       type="button"
@@ -396,15 +430,10 @@ export default function Jobs() {
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-fuchsia-100 text-2xl text-fuchsia-700">
                     ⌖
                   </div>
-
                   <div className="min-w-0 flex-1">
-                    <label
-                      htmlFor="job-location"
-                      className="block text-sm font-extrabold text-slate-800"
-                    >
+                    <label htmlFor="job-location" className="block text-sm font-extrabold text-slate-800">
                       Where do you want to work?
                     </label>
-
                     <input
                       id="job-location"
                       type="text"
@@ -417,7 +446,6 @@ export default function Jobs() {
                       className="mt-2 w-full border-0 bg-transparent p-0 text-base text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
                     />
                   </div>
-
                   {location && (
                     <button
                       type="button"
@@ -439,24 +467,14 @@ export default function Jobs() {
                   className="group flex min-h-26.25 items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-8 py-5 text-base font-extrabold text-white shadow-xl shadow-violet-500/25 transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02] hover:shadow-2xl hover:shadow-violet-500/30 active:translate-y-0 active:scale-95"
                 >
                   <span>Search Jobs</span>
-                  <span className="text-xl transition-transform duration-300 group-hover:translate-x-2">
-                    →
-                  </span>
+                  <span className="text-xl transition-transform duration-300 group-hover:translate-x-2">→</span>
                 </button>
               </form>
 
               {/* POPULAR SEARCHES */}
               <div className="mt-5 flex flex-wrap items-center gap-3 px-1">
-                <span className="text-xs font-bold text-slate-400">
-                  Popular searches:
-                </span>
-
-                {[
-                  "React Developer",
-                  "Frontend Developer",
-                  "UI/UX Designer",
-                  "Data Analyst",
-                ].map((item) => (
+                <span className="text-xs font-bold text-slate-400">Popular searches:</span>
+                {["React Developer", "Frontend Developer", "UI/UX Designer", "Data Analyst"].map((item) => (
                   <button
                     key={item}
                     type="button"
@@ -483,30 +501,22 @@ export default function Jobs() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">
               Explore by destination
             </p>
-
-            <h2 className="mt-2 text-2xl font-extrabold">
-              Popular Job Destinations
-            </h2>
-
+            <h2 className="mt-2 text-2xl font-extrabold">Popular Job Destinations</h2>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               Select a country to explore opportunities there.
             </p>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
-
             {/* GULF COUNTRIES */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/3">
               <div className="flex items-center gap-3">
                 <span className="text-2xl">🌆</span>
                 <div>
                   <h3 className="font-bold">Gulf Countries</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Middle East opportunities
-                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Middle East opportunities</p>
                 </div>
               </div>
-
               <div className="mt-5 flex flex-wrap gap-2">
                 {gulfCountries.map((item) => (
                   <button
@@ -531,12 +541,9 @@ export default function Jobs() {
                 <span className="text-2xl">🇪🇺</span>
                 <div>
                   <h3 className="font-bold">Europe</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Discover European jobs
-                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Discover European jobs</p>
                 </div>
               </div>
-
               <div className="mt-5 flex flex-wrap gap-2">
                 {europeanCountries.map((item) => (
                   <button
@@ -561,12 +568,9 @@ export default function Jobs() {
                 <span className="text-2xl">🌎</span>
                 <div>
                   <h3 className="font-bold">Other Countries</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    International opportunities
-                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">International opportunities</p>
                 </div>
               </div>
-
               <div className="mt-5 flex flex-wrap gap-2">
                 {internationalCountries.map((item) => (
                   <button
@@ -591,19 +595,14 @@ export default function Jobs() {
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">
-                Find your next role
-              </p>
-
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Find your next role</p>
               <h2 className="mt-2 text-2xl font-extrabold">
                 {category === "All Jobs" ? "Latest Opportunities" : category}
               </h2>
-
               <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                 {filteredJobs.length} opportunities found
               </p>
             </div>
-
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
@@ -616,58 +615,31 @@ export default function Jobs() {
           {/* FILTERS */}
           {showFilters && (
             <div className="mt-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10 dark:bg-white/3">
-
               <div>
-                <label
-                  htmlFor="country-filter"
-                  className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="country-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
                   Country
                 </label>
-
                 <select
                   id="country-filter"
                   value={country}
                   onChange={(event) => {
-                    if (event.target.value) {
-                      selectCountry(event.target.value);
-                    } else {
-                      setCountry("");
-                    }
+                    if (event.target.value) selectCountry(event.target.value);
+                    else setCountry("");
                   }}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-violet-500 dark:border-white/10 dark:bg-[#151321]"
                 >
                   <option value="">All countries</option>
                   <option value="India">India</option>
-
-                  {gulfCountries.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-
-                  {europeanCountries.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-
-                  {internationalCountries.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
+                  {gulfCountries.map((item) => <option key={item} value={item}>{item}</option>)}
+                  {europeanCountries.map((item) => <option key={item} value={item}>{item}</option>)}
+                  {internationalCountries.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
               </div>
 
               <div>
-                <label
-                  htmlFor="work-mode-filter"
-                  className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="work-mode-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
                   Work mode
                 </label>
-
                 <select
                   id="work-mode-filter"
                   value={workMode}
@@ -682,13 +654,9 @@ export default function Jobs() {
               </div>
 
               <div>
-                <label
-                  htmlFor="employment-filter"
-                  className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="employment-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
                   Employment type
                 </label>
-
                 <select
                   id="employment-filter"
                   value={employmentType}
@@ -705,13 +673,9 @@ export default function Jobs() {
               </div>
 
               <div>
-                <label
-                  htmlFor="experience-filter"
-                  className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300"
-                >
+                <label htmlFor="experience-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
                   Experience level
                 </label>
-
                 <select
                   id="experience-filter"
                   value={experience}
@@ -749,28 +713,17 @@ export default function Jobs() {
                   <div className="flex flex-col justify-between gap-5 sm:flex-row">
                     <div className="min-w-0">
                       <h3 className="text-lg font-bold">{job.title}</h3>
-
-                      <p className="mt-1 text-sm font-medium text-violet-600">
-                        {job.company}
-                      </p>
-
+                      <p className="mt-1 text-sm font-medium text-violet-600">{job.company}</p>
                       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                         <span>📍 {job.location}</span>
                         <span>🌐 {job.workMode}</span>
                         <span>💼 {job.employmentType}</span>
                         <span>🎯 {job.experience}</span>
                       </div>
-
-                      <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                        {job.description}
-                      </p>
-
+                      <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">{job.description}</p>
                       <div className="mt-4 flex flex-wrap gap-2">
                         {job.skills.map((skill) => (
-                          <span
-                            key={skill}
-                            className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
-                          >
+                          <span key={skill} className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
                             {skill}
                           </span>
                         ))}
@@ -779,11 +732,8 @@ export default function Jobs() {
 
                     <div className="flex shrink-0 flex-col items-start justify-between gap-4 sm:items-end">
                       {job.salary && (
-                        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                          {job.salary}
-                        </span>
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{job.salary}</span>
                       )}
-
                       <a
                         href={job.applyUrl}
                         target="_blank"
@@ -801,19 +751,14 @@ export default function Jobs() {
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50 text-3xl dark:bg-violet-500/10">
                   🔎
                 </div>
-
                 <h3 className="mt-5 text-lg font-bold">
-                  {hasActiveFilters
-                    ? "No matching jobs found"
-                    : "Your next opportunity starts here"}
+                  {hasActiveFilters ? "No matching jobs found" : "Your next opportunity starts here"}
                 </h3>
-
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
                   {hasActiveFilters
                     ? "Try changing your search or removing some filters to explore more opportunities."
                     : "Job listings will appear here once a live job source is connected. You can already explore destinations and prepare your search."}
                 </p>
-
                 {hasActiveFilters && (
                   <button
                     type="button"
@@ -835,17 +780,14 @@ export default function Jobs() {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-200">
                 Your career journey
               </p>
-
               <h2 className="mt-2 text-2xl font-extrabold">
                 Find opportunities beyond borders.
               </h2>
-
               <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100">
                 Explore global career possibilities and discover roles
                 that match your skills, experience and ambitions.
               </p>
             </div>
-
             <button
               type="button"
               onClick={() => {

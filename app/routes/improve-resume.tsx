@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Document,
   Packer,
@@ -10,7 +10,7 @@ import {
   AlignmentType,
 } from "docx";
 
-import Navbar from "../components/Navbar";
+import Navbar from "~/components/Navbar";
 import { supabase } from "~/lib/supabase";
 import { convertPdfToImage } from "~/lib/pdf2img";
 
@@ -124,6 +124,18 @@ const SECTION_LABELS: Record<string, string> = Object.fromEntries(
   SECTIONS.map((section) => [section.key, section.label])
 );
 
+const fadeUp = {
+  hidden: { opacity: 0, y: 22 },
+  visible: { opacity: 1, y: 0 },
+};
+
+const stagger = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.08 },
+  },
+};
+
 function safeFilename(value: string) {
   return (
     value
@@ -154,10 +166,8 @@ function getSectionContent(section: ImprovementSection) {
 
 export default function ImproveResume() {
   const [userId, setUserId] = useState<string | null>(null);
-
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [selectedResume, setSelectedResume] = useState("");
-
   const [premium, setPremium] = useState<PremiumCredits | null>(null);
 
   const [selectedSections, setSelectedSections] = useState<SectionKey[]>([
@@ -177,10 +187,8 @@ export default function ImproveResume() {
 
   const [error, setError] = useState("");
   const [result, setResult] = useState<ImprovementResponse | null>(null);
-
   const [showResumeModal, setShowResumeModal] = useState(false);
   const [modalView, setModalView] = useState<ModalView>("choices");
-
   const [activeImprovementType, setActiveImprovementType] =
     useState<ImprovementType>("section");
 
@@ -269,7 +277,6 @@ export default function ImproveResume() {
 
       setResumes(loadedResumes);
       setPremium(creditResponse.data);
-
       setImprovementHistory(
         (historyResponse.data ?? []) as ResumeImprovement[]
       );
@@ -384,7 +391,6 @@ export default function ImproveResume() {
       }
 
       const resumeId = crypto.randomUUID();
-
       const resumePath = `${user.id}/${resumeId}/resume.pdf`;
       const imagePath = `${user.id}/${resumeId}/image.png`;
 
@@ -529,19 +535,13 @@ export default function ImproveResume() {
           body: {
             resumeId: selectedResume,
             improvementType: type,
-            ...(type === "section"
-              ? { selectedSections }
-              : {}),
+            ...(type === "section" ? { selectedSections } : {}),
             requestId,
           },
         });
 
       if (functionError) {
-        let actualError =
-          data?.message ||
-          data?.error ||
-          "";
-
+        let actualError = data?.message || data?.error || "";
         const context = (functionError as any).context;
 
         if (context && typeof context.clone === "function") {
@@ -689,10 +689,7 @@ export default function ImproveResume() {
           new Paragraph({
             text: section.label.toUpperCase(),
             heading: HeadingLevel.HEADING_1,
-            spacing: {
-              before: 300,
-              after: 120,
-            },
+            spacing: { before: 300, after: 120 },
           })
         );
 
@@ -714,10 +711,7 @@ export default function ImproveResume() {
                   size: 22,
                 }),
               ],
-              spacing: {
-                after: 100,
-                line: 320,
-              },
+              spacing: { after: 100, line: 320 },
             })
           );
         }
@@ -736,7 +730,6 @@ export default function ImproveResume() {
       });
 
       const blob = await Packer.toBlob(document);
-
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
 
@@ -790,9 +783,7 @@ export default function ImproveResume() {
         (section) => `
           <section class="resume-section">
             <h2>${escapeHtml(section.label)}</h2>
-            <div class="resume-content">${escapeHtml(
-              section.content
-            )}</div>
+            <div class="resume-content">${escapeHtml(section.content)}</div>
           </section>
         `
       )
@@ -805,15 +796,8 @@ export default function ImproveResume() {
         <meta charset="UTF-8" />
         <title>Improved Resume</title>
         <style>
-          @page {
-            size: A4;
-            margin: 18mm;
-          }
-
-          * {
-            box-sizing: border-box;
-          }
-
+          @page { size: A4; margin: 18mm; }
+          * { box-sizing: border-box; }
           body {
             font-family: Arial, Helvetica, sans-serif;
             color: #20202a;
@@ -821,7 +805,6 @@ export default function ImproveResume() {
             line-height: 1.65;
             margin: 0;
           }
-
           h1 {
             font-size: 22pt;
             text-align: center;
@@ -829,7 +812,6 @@ export default function ImproveResume() {
             padding-bottom: 12px;
             border-bottom: 2px solid #6841b5;
           }
-
           h2 {
             font-size: 12pt;
             color: #56349b;
@@ -839,16 +821,11 @@ export default function ImproveResume() {
             border-bottom: 1px solid #ddd5ee;
             margin: 20px 0 9px;
           }
-
           .resume-content {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
           }
-
-          .resume-section {
-            page-break-inside: avoid;
-          }
-
+          .resume-section { page-break-inside: avoid; }
           @media print {
             body {
               print-color-adjust: exact;
@@ -878,132 +855,190 @@ export default function ImproveResume() {
   const historyTitle = (item: ResumeImprovement) => {
     const resume = resumes.find((r) => r.id === item.resume_id);
 
-    return (
-      resume?.job_title ||
-      resume?.company_name ||
-      "Resume"
-    );
+    return resume?.job_title || resume?.company_name || "Resume";
   };
+
+  const cardClass =
+    "rounded-3xl border border-slate-200/80 bg-white/90 shadow-[0_12px_40px_rgba(36,31,75,0.05)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035] dark:shadow-[0_12px_40px_rgba(0,0,0,0.15)]";
+
+  const buttonClass =
+    "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-500/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-violet-500/30 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0";
 
   return (
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-slate-50 px-4 pb-12 pt-5 text-slate-900 dark:bg-[#0b0b12] dark:text-white sm:px-6 lg:px-8">
-        <div className="mx-auto w-full max-w-[1600px]">
+      <main className="relative min-h-screen w-full overflow-hidden bg-[#f8f9ff] pb-16 text-slate-900 dark:bg-[#080b18] dark:text-white">
+        {/* Background decoration */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -left-48 top-20 h-96 w-96 rounded-full bg-violet-300/20 blur-[110px] dark:bg-violet-600/10" />
+          <div className="absolute -right-48 top-[550px] h-[500px] w-[500px] rounded-full bg-blue-300/20 blur-[120px] dark:bg-blue-600/10" />
+          <div className="absolute left-1/3 top-[1100px] h-80 w-80 rounded-full bg-fuchsia-300/10 blur-[110px] dark:bg-fuchsia-600/5" />
+        </div>
 
-          {/* Header */}
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-violet-300 hover:text-violet-600 dark:border-white/10 dark:bg-white/4 dark:text-slate-300"
+        <div className="relative mx-auto w-full max-w-none px-4 pt-7 sm:px-6 sm:pt-9 lg:px-10 xl:px-14 2xl:px-16">
+          {/* Page heading */}
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={stagger}
+            className="mb-8 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between"
+          >
+            <motion.div variants={fadeUp} className="min-w-0">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300">
+                <span className="animate-pulse">✦</span>
+                AI-powered career toolkit
+              </div>
+
+              <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
+                Improve Your{" "}
+                <span className="bg-gradient-to-r from-violet-600 via-blue-600 to-fuchsia-500 bg-clip-text text-transparent dark:from-violet-400 dark:via-blue-400 dark:to-fuchsia-400">
+                  Resume
+                </span>
+              </h1>
+
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-400 sm:text-base">
+                Turn your experience into a stronger professional story.
+                Refine individual sections or upgrade your entire resume
+                with AI-powered suggestions.
+              </p>
+            </motion.div>
+
+            <motion.div
+              variants={fadeUp}
+              whileHover={{ y: -3 }}
+              className="flex w-full items-center gap-4 rounded-2xl border border-violet-200/80 bg-white/90 p-4 shadow-lg shadow-violet-500/5 backdrop-blur-xl dark:border-violet-400/20 dark:bg-white/[0.045] sm:w-fit sm:min-w-[250px]"
             >
-              ← Back to Home
-            </Link>
-
-            <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-white/10 dark:bg-white/4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-lg text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-blue-600 text-xl text-white shadow-lg shadow-violet-500/25">
                 ✦
               </div>
 
-              <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Available credits
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Available Premium credits
                 </p>
-                <p className="text-xl font-bold tabular-nums">
-                  {creditBalance}
-                  <span className="ml-1 text-xs font-medium text-slate-400">
+                <div className="mt-0.5 flex items-baseline gap-2">
+                  <span className="text-2xl font-black tabular-nums">
+                    {creditBalance}
+                  </span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     credits
                   </span>
-                </p>
+                </div>
               </div>
 
               <span
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                className={`rounded-full px-3 py-1 text-[10px] font-bold ${
                   premiumActive
                     ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
                     : "bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300"
                 }`}
               >
-                {premiumActive ? "Active" : "Inactive"}
+                {premiumActive ? "ACTIVE" : "INACTIVE"}
               </span>
+            </motion.div>
+          </motion.div>
+
+          {/* Hero banner */}
+          <motion.section
+            initial={{ opacity: 0, y: 25 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55 }}
+            className="relative mb-8 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#21134b] via-[#48228b] to-[#3159c9] p-6 text-white shadow-2xl shadow-violet-900/15 sm:p-9 lg:p-11"
+          >
+            <div className="pointer-events-none absolute -right-16 -top-28 h-80 w-80 rounded-full border-[45px] border-white/[0.06]" />
+            <div className="pointer-events-none absolute -bottom-32 right-1/3 h-72 w-72 rounded-full bg-fuchsia-400/20 blur-3xl" />
+            <div className="pointer-events-none absolute right-[18%] top-8 h-24 w-24 rounded-full bg-blue-300/10 blur-2xl" />
+
+            <div className="relative grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+              <div className="max-w-3xl">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-violet-100 backdrop-blur-md">
+                  <span>✧</span> Make every section count
+                </span>
+
+                <h2 className="mt-5 text-2xl font-black leading-tight sm:text-3xl lg:text-4xl">
+                  Your next opportunity starts with a stronger resume.
+                </h2>
+
+                <p className="mt-4 max-w-2xl text-sm leading-7 text-violet-100/85 sm:text-base">
+                  Refine your achievements, sharpen your professional
+                  story, and present your experience with confidence.
+                  Your original resume stays unchanged.
+                </p>
+
+                <div className="mt-6 flex flex-wrap gap-3 text-xs font-medium text-white/90">
+                  <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">
+                    ✓ AI-powered suggestions
+                  </span>
+                  <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">
+                    ✓ Section-by-section control
+                  </span>
+                  <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">
+                    ✓ Downloadable results
+                  </span>
+                </div>
+              </div>
+
+              <motion.div
+                animate={{ y: [0, -9, 0], rotate: [0, 2, 0] }}
+                transition={{
+                  duration: 5,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="hidden h-40 w-40 items-center justify-center rounded-[32px] border border-white/20 bg-white/10 text-7xl shadow-2xl backdrop-blur-xl lg:flex"
+              >
+                📄
+              </motion.div>
             </div>
-          </div>
-
-          {/* Introduction */}
-          <div className="mb-7">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300">
-              ✦ AI-powered career toolkit
-            </div>
-
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Resume{" "}
-              <span className="text-violet-600 dark:text-violet-400">
-                Enhancement
-              </span>
-            </h1>
-
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500 dark:text-slate-400 sm:text-base">
-              Improve individual resume sections or transform your
-              entire resume with AI.
-            </p>
-          </div>
-
-          {/* Hero */}
-          <section className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-r from-[#21134b] via-[#48228b] to-[#7045c5] p-6 text-white shadow-xl sm:p-8">
-            <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border-[35px] border-white/5" />
-            <div className="pointer-events-none absolute -bottom-28 right-1/3 h-56 w-56 rounded-full bg-fuchsia-400/10 blur-3xl" />
-
-            <div className="relative max-w-3xl">
-              <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs text-violet-100">
-                ✨ Make every section count
-              </span>
-
-              <h2 className="mt-4 text-2xl font-bold sm:text-3xl">
-                Your next opportunity starts with a stronger resume.
-              </h2>
-
-              <p className="mt-3 text-sm leading-6 text-violet-100/85 sm:text-base">
-                Refine your achievements, sharpen your professional
-                story, and present your experience with confidence.
-              </p>
-            </div>
-          </section>
+          </motion.section>
 
           {/* Error */}
-          {error && (
-            <div
-              role="alert"
-              className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300"
-            >
-              <span>!</span>
-              <p className="break-words">{error}</p>
-            </div>
-          )}
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -10, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={{ opacity: 0, y: -10, height: 0 }}
+                role="alert"
+                className="mb-6 flex items-start gap-3 overflow-hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 font-bold dark:bg-rose-400/15">
+                  !
+                </span>
+                <p className="break-words pt-0.5">{error}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {loading ? (
-            <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center dark:border-white/10 dark:bg-white/3">
-              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
-              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+            <div className={`${cardClass} p-12 text-center`}>
+              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-[3px] border-violet-200 border-t-violet-600 dark:border-white/10 dark:border-t-violet-400" />
+              <p className="mt-5 text-sm font-medium text-slate-500 dark:text-slate-400">
                 Loading your resumes and Premium credits...
               </p>
             </div>
           ) : (
             <>
               {/* Selected resume */}
-              <section className="mb-7 rounded-2xl border border-violet-200 bg-white p-5 shadow-sm dark:border-violet-400/20 dark:bg-white/3 sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <motion.section
+                initial="hidden"
+                animate="visible"
+                variants={fadeUp}
+                className={`${cardClass} mb-9 p-5 sm:p-6`}
+              >
+                <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-2xl text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-blue-100 text-2xl text-violet-700 dark:from-violet-500/20 dark:to-blue-500/20 dark:text-violet-300">
                       📄
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600 dark:text-violet-400">
                         Selected resume
                       </p>
 
-                      <p className="mt-1 truncate font-bold">
+                      <p className="mt-1 truncate text-lg font-bold">
                         {selectedResumeRecord
                           ? selectedResumeTitle
                           : "No resume selected"}
@@ -1011,9 +1046,7 @@ export default function ImproveResume() {
 
                       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                         {selectedResumeRecord
-                          ? `Uploaded ${formatDate(
-                              selectedResumeRecord.created_at
-                            )}`
+                          ? `Uploaded ${formatDate(selectedResumeRecord.created_at)}`
                           : "Choose a PDF from your computer or Resume History."}
                       </p>
                     </div>
@@ -1022,21 +1055,21 @@ export default function ImproveResume() {
                   <button
                     type="button"
                     onClick={() => openResumeModal("section")}
-                    className="shrink-0 rounded-xl border border-violet-200 bg-violet-50 px-5 py-3 text-sm font-bold text-violet-700 transition hover:bg-violet-100 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-300"
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-5 py-3 text-sm font-bold text-violet-700 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:bg-violet-100 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
                   >
                     {selectedResumeRecord ? "Change Resume" : "Choose Resume"}
+                    <span>→</span>
                   </button>
                 </div>
-              </section>
+              </motion.section>
 
-              {/* Improvement options */}
-              <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              {/* Improvement heading */}
+              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">
                     Choose your improvement
                   </p>
-
-                  <h2 className="mt-1 text-xl font-bold">
+                  <h2 className="mt-1 text-xl font-black sm:text-2xl">
                     How would you like to improve your resume?
                   </h2>
                 </div>
@@ -1046,75 +1079,94 @@ export default function ImproveResume() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+              {/* Improvement cards */}
+              <motion.div
+                initial="hidden"
+                animate="visible"
+                variants={stagger}
+                className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-2"
+              >
+                {/* Section-wise improvement */}
+                <motion.section
+                  variants={fadeUp}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.25 }}
+                  className="relative flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-violet-200 bg-white p-6 shadow-[0_15px_45px_rgba(109,40,217,0.07)] dark:border-violet-400/25 dark:bg-white/[0.035] sm:p-8"
+                >
+                  <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-violet-100/70 blur-3xl dark:bg-violet-500/10" />
 
-                {/* Section-wise */}
-                <section className="flex min-w-0 flex-col rounded-3xl border border-violet-300 bg-white p-6 shadow-sm dark:border-violet-400/30 dark:bg-white/3 sm:p-7">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
+                  <div className="relative">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-xl text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-blue-600 text-xl text-white shadow-lg shadow-violet-500/20">
                           ◈
-                        </span>
-
-                        <h3 className="text-xl font-bold">
-                          Section-wise Improvement
-                        </h3>
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-black sm:text-xl">
+                            Section-wise Improvement
+                          </h3>
+                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            Improve only what you need.
+                          </p>
+                        </div>
                       </div>
 
-                      <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                        Select the sections you want AI to improve.
-                      </p>
+                      <span className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700 dark:bg-violet-400/10 dark:text-violet-300">
+                        1 credit
+                      </span>
                     </div>
 
-                    <span className="shrink-0 rounded-full bg-violet-50 px-3 py-1.5 text-sm font-bold text-violet-700 dark:bg-violet-400/10 dark:text-violet-300">
-                      1 credit
-                    </span>
+                    <p className="mt-6 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                      Select the sections you want AI to refine. You stay
+                      in control of which parts of your resume are updated.
+                    </p>
+
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                      {SECTIONS.map((section) => {
+                        const checked = selectedSections.includes(
+                          section.key
+                        );
+
+                        return (
+                          <label
+                            key={section.key}
+                            className={`group flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all duration-200 ${
+                              checked
+                                ? "border-violet-400 bg-gradient-to-br from-violet-50 to-blue-50/60 shadow-sm dark:border-violet-400/50 dark:from-violet-500/15 dark:to-blue-500/10"
+                                : "border-slate-200 bg-white/60 hover:border-violet-300 hover:bg-violet-50/50 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-violet-400/30 dark:hover:bg-violet-500/5"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleSection(section.key)}
+                              className="mt-1 h-4 w-4 shrink-0 rounded accent-violet-600"
+                            />
+
+                            <span className="min-w-0">
+                              <span className="block text-sm font-bold">
+                                <span className="mr-1.5 text-violet-600 dark:text-violet-400">
+                                  {section.icon}
+                                </span>
+                                {section.label}
+                              </span>
+                              <span className="mt-1 block text-xs leading-5 text-slate-500 dark:text-slate-400">
+                                {section.description}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                    {SECTIONS.map((section) => {
-                      const checked = selectedSections.includes(
-                        section.key
-                      );
-
-                      return (
-                        <label
-                          key={section.key}
-                          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
-                            checked
-                              ? "border-violet-400 bg-violet-50/80 dark:border-violet-400/50 dark:bg-violet-500/10"
-                              : "border-slate-200 hover:border-violet-300 hover:bg-slate-50 dark:border-white/10 dark:hover:border-violet-400/30"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              toggleSection(section.key)
-                            }
-                            className="mt-1 h-4 w-4 rounded accent-violet-600"
-                          />
-
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold">
-                              {section.icon} {section.label}
-                            </span>
-
-                            <span className="mt-1 block text-xs leading-5 text-slate-500 dark:text-slate-400">
-                              {section.description}
-                            </span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-auto border-t border-slate-100 pt-5 dark:border-white/10">
+                  <div className="relative mt-auto border-t border-slate-100 pt-5 dark:border-white/10">
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {selectedSections.length} section
-                      {selectedSections.length === 1 ? "" : "s"} selected
-                      · One credit per request
+                      <strong className="text-violet-600 dark:text-violet-300">
+                        {selectedSections.length}
+                      </strong>{" "}
+                      section{selectedSections.length === 1 ? "" : "s"}{" "}
+                      selected · One credit per request
                     </p>
 
                     <button
@@ -1133,58 +1185,83 @@ export default function ImproveResume() {
                           (!premiumActive || creditBalance < 1)) ||
                         selectedSections.length === 0
                       }
-                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45"
+                      className={`${buttonClass} mt-4 w-full`}
                     >
+                      <span>✦</span>
                       Improve Selected Sections
                       <span>→</span>
                     </button>
                   </div>
-                </section>
+                </motion.section>
 
-                {/* Full resume */}
-                <section className="relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/3 sm:p-7">
-                  <span className="absolute right-0 top-0 rounded-bl-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2 text-xs font-bold text-white">
+                {/* Full resume improvement */}
+                <motion.section
+                  variants={fadeUp}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.25 }}
+                  className="relative flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-blue-200 bg-white p-6 shadow-[0_15px_45px_rgba(59,130,246,0.07)] dark:border-blue-400/20 dark:bg-white/[0.035] sm:p-8"
+                >
+                  <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-fuchsia-100/70 blur-3xl dark:bg-fuchsia-500/10" />
+
+                  <span className="absolute right-0 top-0 rounded-bl-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2 text-[10px] font-black tracking-wider text-white shadow-lg">
                     RECOMMENDED
                   </span>
 
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-fuchsia-100 text-xl text-fuchsia-700 dark:bg-fuchsia-500/15 dark:text-fuchsia-300">
-                      ✧
-                    </span>
+                  <div className="relative">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-violet-600 text-xl text-white shadow-lg shadow-fuchsia-500/20">
+                        ✧
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-black sm:text-xl">
+                          Full Resume Improvement
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          A complete professional upgrade.
+                        </p>
+                      </div>
+                    </div>
 
-                    <h3 className="text-xl font-bold">
-                      Full Resume Improvement
-                    </h3>
+                    <p className="mt-6 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                      Give your entire resume a consistent, polished
+                      upgrade across all six supported sections.
+                    </p>
+
+                    <div className="my-6 overflow-hidden rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 via-blue-50 to-fuchsia-50 p-6 dark:border-white/10 dark:from-violet-500/10 dark:via-blue-500/10 dark:to-fuchsia-500/10">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-300">
+                        One complete upgrade
+                      </p>
+
+                      <p className="mt-2 text-4xl font-black">
+                        2{" "}
+                        <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                          credits
+                        </span>
+                      </p>
+
+                      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                        Improve all supported resume sections together.
+                      </p>
+                    </div>
+
+                    <ul className="mb-7 grid gap-3 text-sm text-slate-600 dark:text-slate-300 sm:grid-cols-2">
+                      {[
+                        "Professional summary",
+                        "Work experience",
+                        "Skills and projects",
+                        "Education and certifications",
+                        "Consistent professional tone",
+                        "Improved presentation",
+                      ].map((item) => (
+                        <li key={item} className="flex items-center gap-2">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                            ✓
+                          </span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-
-                  <p className="mt-4 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                    Give your entire resume a consistent, polished
-                    upgrade across all six supported sections.
-                  </p>
-
-                  <div className="my-6 rounded-2xl bg-gradient-to-br from-violet-50 to-fuchsia-50 p-6 dark:from-violet-500/10 dark:to-fuchsia-500/10">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
-                      One complete upgrade
-                    </p>
-
-                    <p className="mt-2 text-4xl font-bold">
-                      2{" "}
-                      <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                        credits
-                      </span>
-                    </p>
-
-                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                      Improve all supported resume sections together.
-                    </p>
-                  </div>
-
-                  <ul className="mb-6 space-y-3 text-sm text-slate-600 dark:text-slate-300">
-                    <li>✓ Professional summary and experience</li>
-                    <li>✓ Skills and projects</li>
-                    <li>✓ Education and certifications</li>
-                    <li>✓ Consistent professional presentation</li>
-                  </ul>
 
                   <button
                     type="button"
@@ -1201,73 +1278,89 @@ export default function ImproveResume() {
                       (selectedResume !== "" &&
                         (!premiumActive || creditBalance < 2))
                     }
-                    className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45"
+                    className={`${buttonClass} relative mt-auto w-full`}
                   >
+                    <span>✧</span>
                     Improve Full Resume
                     <span>→</span>
                   </button>
-                </section>
-              </div>
+                </motion.section>
+              </motion.div>
 
               {/* Credit information */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm dark:border-white/10 dark:bg-white/3">
-                <span className="text-slate-500 dark:text-slate-400">
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035] sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span className="text-sm text-slate-600 dark:text-slate-300">
                   Available Premium credits:{" "}
-                  <strong className="text-slate-900 dark:text-white">
+                  <strong className="font-black text-slate-900 dark:text-white">
                     {creditBalance}
                   </strong>
                 </span>
 
                 {!premiumActive ? (
-                  <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  <span className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
+                    <span>⚠</span>
                     Active Premium subscription required
                   </span>
                 ) : (
-                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    <span>✓</span>
                     Premium subscription active
                   </span>
                 )}
-              </div>
+              </motion.div>
 
               {/* Improvement history */}
-              <section className="mt-9 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/3">
-                <div className="flex flex-col gap-3 border-b border-slate-100 p-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <motion.section
+                initial={{ opacity: 0, y: 25 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+                className={`${cardClass} mt-10 overflow-hidden`}
+              >
+                <div className="flex flex-col gap-3 border-b border-slate-100 p-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:p-7">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">
                       Your activity
                     </p>
-
-                    <h2 className="mt-1 text-xl font-bold">
+                    <h2 className="mt-1 text-xl font-black sm:text-2xl">
                       Improvement History
                     </h2>
-
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      Your completed AI resume improvements.
+                      Revisit your completed AI resume improvements.
                     </p>
                   </div>
 
-                  <span className="w-fit rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                  <span className="w-fit rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-bold text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300">
                     {improvementHistory.length} improvement
                     {improvementHistory.length === 1 ? "" : "s"}
                   </span>
                 </div>
 
                 {improvementHistory.length === 0 ? (
-                  <div className="p-10 text-center">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-2xl text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                  <div className="p-12 text-center">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-blue-100 text-3xl text-violet-700 dark:from-violet-500/15 dark:to-blue-500/15 dark:text-violet-300">
                       ✦
                     </div>
 
-                    <h3 className="mt-4 font-bold">
+                    <h3 className="mt-5 text-lg font-bold">
                       No improvements yet
                     </h3>
 
-                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                      Your completed improvements will appear here.
+                    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
+                      Your completed AI resume improvements will appear
+                      here. Start with a section or improve your full resume.
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-3">
+                  <motion.div
+                    initial="hidden"
+                    animate="visible"
+                    variants={stagger}
+                    className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-7 xl:grid-cols-3"
+                  >
                     {improvementHistory.map((item) => {
                       const sectionNames = (
                         item.selected_sections ?? []
@@ -1276,17 +1369,19 @@ export default function ImproveResume() {
                         .join(", ");
 
                       return (
-                        <article
+                        <motion.article
                           key={item.id}
-                          className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-violet-300 hover:shadow-md dark:border-white/10 dark:bg-white/2"
+                          variants={fadeUp}
+                          whileHover={{ y: -4 }}
+                          className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white/80 p-5 transition-all hover:border-violet-300 hover:shadow-xl hover:shadow-violet-500/5 dark:border-white/10 dark:bg-white/[0.025] dark:hover:border-violet-400/30"
                         >
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-lg text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-100 to-blue-100 text-lg text-violet-700 dark:from-violet-500/15 dark:to-blue-500/15 dark:text-violet-300">
                               ▤
                             </div>
 
-                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
-                              Completed
+                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                              ✓ Completed
                             </span>
                           </div>
 
@@ -1295,7 +1390,7 @@ export default function ImproveResume() {
                               {historyTitle(item)}
                             </h3>
 
-                            <p className="mt-2 text-xs font-medium text-violet-600 dark:text-violet-300">
+                            <p className="mt-2 text-xs font-bold text-violet-600 dark:text-violet-300">
                               {item.improvement_type === "full"
                                 ? "Full resume improvement"
                                 : "Section-wise improvement"}
@@ -1316,35 +1411,41 @@ export default function ImproveResume() {
                           <button
                             type="button"
                             onClick={() => useHistoryResume(item)}
-                            className="mt-5 w-full rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-300"
+                            className="mt-5 w-full rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-xs font-bold text-violet-700 transition-all hover:border-violet-400 hover:bg-violet-100 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
                           >
-                            Use this resume again
+                            Use this resume again →
                           </button>
-                        </article>
+                        </motion.article>
                       );
                     })}
-                  </div>
+                  </motion.div>
                 )}
-              </section>
+              </motion.section>
 
-              {/* Results */}
+              {/* Improvement results */}
               {result?.sections && (
-                <section
+                <motion.section
                   id="improvement-result"
-                  className="mt-10 scroll-mt-8"
+                  initial={{ opacity: 0, y: 25 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45 }}
+                  className="mt-12 scroll-mt-8"
                 >
-                  <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">
                         Completed improvement
                       </p>
 
-                      <h2 className="mt-1 text-2xl font-bold">
-                        Your resume, refined
+                      <h2 className="mt-1 text-2xl font-black sm:text-3xl">
+                        Your resume,{" "}
+                        <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent dark:from-violet-400 dark:to-blue-400">
+                          refined
+                        </span>
                       </h2>
 
                       <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                        Review the improved content and download your
+                        Review your improved content and download your
                         formatted resume.
                       </p>
                     </div>
@@ -1354,7 +1455,7 @@ export default function ImproveResume() {
                         type="button"
                         onClick={() => void downloadDocx()}
                         disabled={downloading !== null}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-5 py-3 text-sm font-bold text-violet-700 transition hover:bg-violet-50 disabled:opacity-50 dark:border-violet-400/20 dark:bg-white/5 dark:text-violet-300"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-5 py-3 text-sm font-bold text-violet-700 transition-all hover:-translate-y-0.5 hover:bg-violet-50 disabled:opacity-50 dark:border-violet-400/20 dark:bg-white/5 dark:text-violet-300 dark:hover:bg-violet-500/10"
                       >
                         {downloading === "docx"
                           ? "Preparing..."
@@ -1365,41 +1466,41 @@ export default function ImproveResume() {
                         type="button"
                         onClick={downloadPdf}
                         disabled={downloading !== null}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-700 disabled:opacity-50"
+                        className={buttonClass}
                       >
                         ↓ Download PDF
                       </button>
                     </div>
                   </div>
 
-                  <div className="mb-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-200">
+                  <div className="mb-6 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-sm leading-6 text-blue-800 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-200">
                     <strong>Document formatting:</strong> The downloads
-                    create a clean, professionally formatted resume
-                    using the extracted resume content. The layout may
-                    differ from your original PDF.
-                    For PDF, choose "Save as PDF" in the browser's print
-                    window.
+                    create a clean, professionally formatted resume using
+                    the extracted resume content. The layout may differ
+                    from your original PDF. For PDF, choose "Save as PDF"
+                    in the browser's print window.
                   </div>
 
                   <div className="space-y-5">
                     {SECTIONS.map((definition) => {
-                      const section =
-                        result.sections?.[definition.key];
+                      const section = result.sections?.[definition.key];
 
                       if (!section) return null;
 
                       return (
-                        <article
+                        <motion.article
                           key={definition.key}
-                          className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/3 sm:p-6"
+                          initial={{ opacity: 0, y: 15 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className={`${cardClass} p-5 sm:p-7`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h3 className="font-bold">
-                              {definition.label}
+                            <h3 className="text-base font-black sm:text-lg">
+                              {definition.icon} {definition.label}
                             </h3>
 
                             <span
-                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                              className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${
                                 section.status === "improved"
                                   ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
                                   : section.status === "unchanged"
@@ -1408,7 +1509,7 @@ export default function ImproveResume() {
                               }`}
                             >
                               {section.status === "improved"
-                                ? "Improved"
+                                ? "✓ Improved"
                                 : section.status === "unchanged"
                                   ? "Unchanged"
                                   : "Not found in resume"}
@@ -1416,24 +1517,24 @@ export default function ImproveResume() {
                           </div>
 
                           {section.status !== "not_found" && (
-                            <div className="mt-5 grid gap-4 md:grid-cols-2">
-                              <div>
-                                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                  Original
+                            <div className="mt-5 grid gap-5 lg:grid-cols-2">
+                              <div className="min-w-0">
+                                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
+                                  Original content
                                 </p>
 
-                                <div className="min-h-28 whitespace-pre-wrap break-words rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-600 dark:bg-white/4 dark:text-slate-300">
+                                <div className="min-h-32 whitespace-pre-wrap break-words rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-sm leading-7 text-slate-600 dark:border-white/10 dark:bg-white/[0.025] dark:text-slate-300">
                                   {section.original ||
                                     "No original content provided."}
                                 </div>
                               </div>
 
-                              <div>
-                                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
-                                  Improved
+                              <div className="min-w-0">
+                                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600 dark:text-violet-400">
+                                  Improved content
                                 </p>
 
-                                <div className="min-h-28 whitespace-pre-wrap break-words rounded-2xl border border-violet-200 bg-violet-50/70 p-4 text-sm leading-7 text-slate-800 dark:border-violet-400/20 dark:bg-violet-500/[0.07] dark:text-slate-100">
+                                <div className="min-h-32 whitespace-pre-wrap break-words rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50/80 to-blue-50/60 p-4 text-sm leading-7 text-slate-800 dark:border-violet-400/20 dark:from-violet-500/[0.08] dark:to-blue-500/[0.05] dark:text-slate-100">
                                   {section.improved ||
                                     "No revised content returned."}
                                 </div>
@@ -1458,19 +1559,19 @@ export default function ImproveResume() {
                               {section.jobRelevance}
                             </p>
                           )}
-                        </article>
+                        </motion.article>
                       );
                     })}
                   </div>
 
                   {result.generalNotes &&
                     result.generalNotes.length > 0 && (
-                      <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-white/3">
-                        <h3 className="font-bold">
+                      <div className={`${cardClass} mt-6 p-6`}>
+                        <h3 className="text-lg font-black">
                           General suggestions
                         </h3>
 
-                        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600 dark:text-slate-300">
                           {result.generalNotes.map((note, index) => (
                             <li key={index}>{note}</li>
                           ))}
@@ -1480,8 +1581,8 @@ export default function ImproveResume() {
 
                   {result.missingQualifications &&
                     result.missingQualifications.length > 0 && (
-                      <div className="mt-6 rounded-3xl border border-amber-200 bg-amber-50/70 p-6 dark:border-amber-400/20 dark:bg-amber-400/6">
-                        <h3 className="font-bold">
+                      <div className="mt-6 rounded-3xl border border-amber-200 bg-amber-50/70 p-6 dark:border-amber-400/20 dark:bg-amber-400/[0.06]">
+                        <h3 className="text-lg font-black">
                           Qualifications to consider
                         </h3>
 
@@ -1492,7 +1593,7 @@ export default function ImproveResume() {
                                 key={index}
                                 className="rounded-2xl border border-amber-200/70 bg-white/70 p-4 dark:border-amber-400/10 dark:bg-black/10"
                               >
-                                <h4 className="font-semibold">
+                                <h4 className="font-bold">
                                   {item.qualification}
                                 </h4>
 
@@ -1512,13 +1613,12 @@ export default function ImproveResume() {
                       </div>
                     )}
 
-                  <p className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/[0.07] dark:text-emerald-300">
+                  <p className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/[0.07] dark:text-emerald-300">
                     ✓ Resume improvement completed successfully.{" "}
                     {result.creditsUsed ?? 0} Premium{" "}
-                    {result.creditsUsed === 1 ? "credit" : "credits"}{" "}
-                    used.
+                    {result.creditsUsed === 1 ? "credit" : "credits"} used.
                   </p>
-                </section>
+                </motion.section>
               )}
             </>
           )}
@@ -1526,214 +1626,231 @@ export default function ImproveResume() {
       </main>
 
       {/* Resume selection modal */}
-      {showResumeModal && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="resume-modal-title"
-          onClick={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              !uploadingResume
-            ) {
-              closeResumeModal();
-            }
-          }}
-        >
-          <div className="relative w-full max-w-lg rounded-3xl border border-violet-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#171522] sm:p-8">
-            <button
-              type="button"
-              disabled={uploadingResume}
-              onClick={closeResumeModal}
-              className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-white/10 dark:text-white"
-              aria-label="Close"
+      <AnimatePresence>
+        {showResumeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-4 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="resume-modal-title"
+            onClick={(event) => {
+              if (
+                event.target === event.currentTarget &&
+                !uploadingResume
+              ) {
+                closeResumeModal();
+              }
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 25, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.97 }}
+              transition={{ duration: 0.2 }}
+              className="relative my-auto w-full max-w-lg rounded-[28px] border border-violet-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#151626] sm:p-8"
             >
-              ×
-            </button>
+              <button
+                type="button"
+                disabled={uploadingResume}
+                onClick={closeResumeModal}
+                className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+                aria-label="Close"
+              >
+                ×
+              </button>
 
-            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100 text-2xl text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
-              📄
-            </div>
-
-            <h2
-              id="resume-modal-title"
-              className="text-2xl font-bold"
-            >
-              {modalView === "choices"
-                ? "Choose your resume"
-                : "Resume History"}
-            </h2>
-
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              {modalView === "choices"
-                ? "Upload a new PDF or select a resume already saved in your account."
-                : "Choose a previously uploaded resume."}
-            </p>
-
-            {modalView === "choices" ? (
-              <div className="mt-7 space-y-4">
-                <button
-                  type="button"
-                  disabled={uploadingResume}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full items-center gap-4 rounded-2xl border border-violet-200 bg-violet-50 p-5 text-left transition hover:border-violet-400 hover:bg-violet-100 disabled:opacity-60 dark:border-violet-400/20 dark:bg-violet-500/10 dark:hover:bg-violet-500/20"
-                >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-2xl text-violet-700 dark:bg-white/10 dark:text-violet-300">
-                    ↑
-                  </span>
-
-                  <span>
-                    <span className="block font-bold">
-                      Choose from Computer
-                    </span>
-
-                    <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
-                      Upload a new PDF resume.
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={uploadingResume}
-                  onClick={() => setModalView("history")}
-                  className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 p-5 text-left transition hover:border-violet-300 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:hover:bg-white/5"
-                >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl dark:bg-white/10">
-                    ▤
-                  </span>
-
-                  <span>
-                    <span className="block font-bold">
-                      Choose from Resume History
-                    </span>
-
-                    <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
-                      Select a previously uploaded resume.
-                    </span>
-                  </span>
-                </button>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null;
-                    void handleImprovementResumeUpload(file);
-                  }}
-                />
-
-                {uploadingResume && (
-                  <div className="flex items-center justify-center gap-3 rounded-xl bg-violet-50 p-4 text-sm font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
-                    Uploading and preparing your resume...
-                  </div>
-                )}
+              <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-blue-100 text-2xl text-violet-700 dark:from-violet-500/20 dark:to-blue-500/20 dark:text-violet-300">
+                📄
               </div>
-            ) : (
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => setModalView("choices")}
-                  className="mb-4 text-sm font-semibold text-violet-600 hover:underline dark:text-violet-300"
-                >
-                  ← Back to choices
-                </button>
 
-                {resumes.length === 0 ? (
-                  <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
-                    No saved resumes found. Choose from Computer to
-                    upload one.
-                  </p>
-                ) : (
-                  <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
-                    {resumes.map((resume) => (
-                      <button
-                        key={resume.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedResume(resume.id);
-                          setResult(null);
-                          setError("");
-                          closeResumeModal();
-                        }}
-                        className={`flex w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
-                          selectedResume === resume.id
-                            ? "border-violet-400 bg-violet-50 dark:bg-violet-500/10"
-                            : "border-slate-200 hover:border-violet-300 dark:border-white/10"
-                        }`}
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold">
-                            {resume.job_title ||
-                              resume.company_name ||
-                              "Untitled Resume"}
+              <h2
+                id="resume-modal-title"
+                className="text-2xl font-black"
+              >
+                {modalView === "choices"
+                  ? "Choose your resume"
+                  : "Resume History"}
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                {modalView === "choices"
+                  ? "Upload a new PDF or select a resume already saved in your account."
+                  : "Choose a previously uploaded resume."}
+              </p>
+
+              {modalView === "choices" ? (
+                <div className="mt-7 space-y-4">
+                  <button
+                    type="button"
+                    disabled={uploadingResume}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex w-full items-center gap-4 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-blue-50 p-5 text-left transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 disabled:opacity-60 dark:border-violet-400/20 dark:from-violet-500/10 dark:to-blue-500/10 dark:hover:bg-violet-500/15"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-2xl text-violet-700 shadow-sm dark:bg-white/10 dark:text-violet-300">
+                      ↑
+                    </span>
+
+                    <span>
+                      <span className="block font-bold">
+                        Choose from Computer
+                      </span>
+                      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                        Upload a new PDF resume.
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={uploadingResume}
+                    onClick={() => setModalView("history")}
+                    className="flex w-full items-center gap-4 rounded-2xl border border-slate-200 p-5 text-left transition-all hover:-translate-y-0.5 hover:border-violet-300 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:hover:border-violet-400/30 dark:hover:bg-white/5"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl dark:bg-white/10">
+                      ▤
+                    </span>
+
+                    <span>
+                      <span className="block font-bold">
+                        Choose from Resume History
+                      </span>
+                      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                        Select a previously uploaded resume.
+                      </span>
+                    </span>
+                  </button>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      void handleImprovementResumeUpload(file);
+                    }}
+                  />
+
+                  {uploadingResume && (
+                    <div className="flex items-center justify-center gap-3 rounded-xl bg-violet-50 p-4 text-sm font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
+                      Uploading and preparing your resume...
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-6">
+                  <button
+                    type="button"
+                    onClick={() => setModalView("choices")}
+                    className="mb-4 text-sm font-bold text-violet-600 hover:underline dark:text-violet-300"
+                  >
+                    ← Back to choices
+                  </button>
+
+                  {resumes.length === 0 ? (
+                    <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                      No saved resumes found. Choose from Computer to
+                      upload one.
+                    </p>
+                  ) : (
+                    <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
+                      {resumes.map((resume) => (
+                        <button
+                          key={resume.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedResume(resume.id);
+                            setResult(null);
+                            setError("");
+                            closeResumeModal();
+                          }}
+                          className={`flex w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition-all ${
+                            selectedResume === resume.id
+                              ? "border-violet-400 bg-violet-50 dark:bg-violet-500/10"
+                              : "border-slate-200 hover:border-violet-300 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-bold">
+                              {resume.job_title ||
+                                resume.company_name ||
+                                "Untitled Resume"}
+                            </span>
+                            <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                              Uploaded {formatDate(resume.created_at)}
+                            </span>
                           </span>
 
-                          <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
-                            Uploaded {formatDate(resume.created_at)}
+                          <span className="shrink-0 text-xs font-bold text-violet-600 dark:text-violet-300">
+                            {selectedResume === resume.id
+                              ? "✓ Selected"
+                              : "Select →"}
                           </span>
-                        </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-                        <span className="shrink-0 text-violet-600 dark:text-violet-300">
-                          {selectedResume === resume.id
-                            ? "✓ Selected"
-                            : "Select →"}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <p className="mt-6 text-center text-xs text-slate-400">
-              Your original resume is kept unchanged.
-            </p>
-          </div>
-        </div>
-      )}
+              <p className="mt-6 text-center text-xs text-slate-400">
+                Your original resume is kept unchanged.
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* AI processing modal */}
-      {improving && (
-        <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="AI resume improvement in progress"
-        >
-          <div className="w-full max-w-md rounded-3xl border border-violet-200 bg-white p-8 text-center shadow-2xl dark:border-violet-400/20 dark:bg-[#171522]">
-            <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
-              <div className="absolute inset-0 animate-spin rounded-full border-4 border-violet-100 border-t-violet-600 dark:border-white/10 dark:border-t-violet-400" />
+      <AnimatePresence>
+        {improving && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-label="AI resume improvement in progress"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md rounded-[28px] border border-violet-200 bg-white p-8 text-center shadow-2xl dark:border-violet-400/20 dark:bg-[#151626]"
+            >
+              <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
+                <div className="absolute inset-0 animate-spin rounded-full border-4 border-violet-100 border-t-violet-600 dark:border-white/10 dark:border-t-violet-400" />
+                <span className="text-3xl text-violet-600 dark:text-violet-300">
+                  ✦
+                </span>
+              </div>
 
-              <span className="text-3xl text-violet-600 dark:text-violet-300">
-                ✦
-              </span>
-            </div>
+              <h2 className="mt-7 text-xl font-black">
+                AI is improving your resume
+              </h2>
 
-            <h2 className="mt-7 text-xl font-bold">
-              AI is improving your resume
-            </h2>
+              <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                {activeImprovementType === "full"
+                  ? "Analyzing and improving all supported resume sections..."
+                  : "Analyzing your selected sections and refining their content..."}
+              </p>
 
-            <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
-              {activeImprovementType === "full"
-                ? "Analyzing and improving all supported resume sections..."
-                : "Analyzing your selected sections and refining their content..."}
-            </p>
+              <div className="mt-6 h-2 overflow-hidden rounded-full bg-violet-100 dark:bg-white/10">
+                <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-violet-500 via-blue-500 to-fuchsia-500" />
+              </div>
 
-            <div className="mt-6 h-2 overflow-hidden rounded-full bg-violet-100 dark:bg-white/10">
-              <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500" />
-            </div>
-
-            <p className="mt-4 text-xs text-slate-400">
-              Please keep this page open while the AI works.
-            </p>
-          </div>
-        </div>
-      )}
+              <p className="mt-4 text-xs text-slate-400">
+                Please keep this page open while the AI works.
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

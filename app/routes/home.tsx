@@ -1,789 +1,1072 @@
-
+import { motion } from "framer-motion";
 import type { Route } from "./+types/home";
 import { useState, type ChangeEvent } from "react";
 import Navbar from "~/components/Navbar";
 import { Link, useNavigate } from "react-router";
 
 export function meta({}: Route.MetaArgs) {
-    return [
-        { title: "HammerCV | Your AI Career Workspace" },
-        {
-            name: "description",
-            content:
-                "Analyze your resume, create professional resumes, improve your career profile and discover job opportunities with HammerCV.",
-        },
-    ];
+  return [
+    { title: "HammerCV | Your AI Career Workspace" },
+    {
+      name: "description",
+      content:
+        "Build a stronger career with AI resume tools, ATS-friendly templates, job discovery and career planning.",
+    },
+  ];
 }
 
 const careerTools = [
-    {
-        id: "improve",
-        number: "01",
-        icon: "✦",
-        title: "Improve Resume",
-        description:
-            "Rewrite resume content, strengthen your professional summary and tailor your experience to specific job descriptions.",
-        access: "PRO FEATURE",
-        href: "/improve-resume",
-    },
-    {
-        id: "jobs",
-        number: "02",
-        icon: "⌕",
-        title: "Find Jobs",
-        description:
-            "Discover job opportunities, explore companies and find roles that match your skills. Track your applications with Pro.",
-        access: "FREE JOB SEARCH · PRO TRACKING",
-        href: "/jobs",
-    },
-    {
-        id: "make",
-        number: "03",
-        icon: "▤",
-        title: "Make Resume",
-        description:
-            "Build a professional resume using free templates or use AI credits to generate resume content.",
-        access: "FREE BUILDER · AI USES CREDITS",
-        href: "/make-resume",
-    },
-    {
-        id: "cover",
-        number: "04",
-        icon: "✉",
-        title: "Write Cover Letter",
-        description:
-            "Create personalized cover letters using your resume details and the job description.",
-        access: "PRO FEATURE",
-        href: "/cover-letter",
-    },
+  {
+    number: "01",
+    icon: "✦",
+    title: "Improve Resume",
+    description:
+      "Transform your existing resume with AI-powered suggestions and stronger professional wording.",
+    tag: "AI POWERED",
+    href: "/improve-resume",
+    color: "violet",
+  },
+  {
+    number: "02",
+    icon: "⌕",
+    title: "Find Jobs",
+    description:
+      "Explore job opportunities and discover roles that match your career goals.",
+    tag: "FREE JOB SEARCH",
+    href: "/jobs",
+    color: "cyan",
+  },
+  {
+    number: "03",
+    icon: "▤",
+    title: "Build Resume",
+    description:
+      "Create a professional resume with structured sections and modern templates.",
+    tag: "RESUME BUILDER",
+    href: "/make-resume",
+    color: "emerald",
+  },
+  {
+    number: "04",
+    icon: "✉",
+    title: "Cover Letter",
+    description:
+      "Create tailored cover letters that help you introduce yourself with confidence.",
+    tag: "AI WRITING",
+    href: "/cover-letter",
+    color: "pink",
+  },
 ];
 
 const jobRoles = [
-    {
-        title: "Frontend Developer",
-        category: "DEVELOPMENT",
-        icon: "⌘",
-        href: "/resumes/frontend-developer",
-        skills: "React · JavaScript · TypeScript",
-        style: "Modern & Technical",
-    },
-    {
-        title: "Backend Developer",
-        category: "DEVELOPMENT",
-        icon: "⌨",
-        href: "/resumes/backend-developer",
-        skills: "Node.js · Python · APIs",
-        style: "Clean & Professional",
-    },
-    {
-        title: "Full Stack Developer",
-        category: "DEVELOPMENT",
-        icon: "⟷",
-        href: "/resumes/full-stack-developer",
-        skills: "React · Node.js · Databases",
-        style: "Complete Developer",
-    },
-    {
-        title: "Java Developer",
-        category: "DEVELOPMENT",
-        icon: "☕",
-        href: "/resumes/java-developer",
-        skills: "Java · Spring Boot · SQL",
-        style: "Technical & Structured",
-    },
-    {
-        title: "Python Developer",
-        category: "DEVELOPMENT",
-        icon: "⌘",
-        href: "/resumes/python-developer",
-        skills: "Python · Django · APIs",
-        style: "Modern & Minimal",
-    },
-    {
-        title: "Data Analyst",
-        category: "DATA & ANALYTICS",
-        icon: "▥",
-        href: "/resumes/data-analyst",
-        skills: "SQL · Python · Excel",
-        style: "Data-focused",
-    },
-    {
-        title: "UI/UX Designer",
-        category: "DESIGN",
-        icon: "✎",
-        href: "/resumes/ui-ux-designer",
-        skills: "Figma · Wireframes · Prototypes",
-        style: "Creative & Minimal",
-    },
-    {
-        title: "DevOps Engineer",
-        category: "CLOUD & INFRASTRUCTURE",
-        icon: "⌁",
-        href: "/resumes/devops-engineer",
-        skills: "AWS · Docker · CI/CD",
-        style: "Technical & Organized",
-    },
+  { slug: "frontend-developer", name: "Frontend Developer", template: "modern", color: "violet", initials: "FE" },
+  { slug: "backend-developer", name: "Backend Developer", template: "classic", color: "blue", initials: "BE" },
+  { slug: "full-stack-developer", name: "Full Stack Developer", template: "compact", color: "indigo", initials: "FS" },
+  { slug: "java-developer", name: "Java Developer", template: "classic", color: "orange", initials: "JV" },
+  { slug: "python-developer", name: "Python Developer", template: "modern", color: "cyan", initials: "PY" },
+  { slug: "data-analyst", name: "Data Analyst", template: "compact", color: "emerald", initials: "DA" },
+  { slug: "data-scientist", name: "Data Scientist", template: "classic", color: "blue", initials: "DS" },
+  { slug: "ui-ux-designer", name: "UI/UX Designer", template: "modern", color: "pink", initials: "UX" },
+  { slug: "devops-engineer", name: "DevOps Engineer", template: "compact", color: "orange", initials: "DO" },
+  { slug: "cloud-engineer", name: "Cloud Engineer", template: "classic", color: "cyan", initials: "CL" },
+  { slug: "business-analyst", name: "Business Analyst", template: "classic", color: "indigo", initials: "BA" },
+  { slug: "digital-marketer", name: "Digital Marketer", template: "modern", color: "pink", initials: "DM" },
+];
+
+const launchpadFeatures = [
+  {
+    icon: "◎",
+    title: "Interview Prep Studio",
+    description:
+      "Prepare for interviews with role-specific questions, practice prompts and answer guidance.",
+    tag: "CAREER DEVELOPMENT",
+  },
+  {
+    icon: "⌁",
+    title: "Skill Gap Planner",
+    description:
+      "Identify skills to develop for your target role and build a practical learning checklist.",
+    tag: "SKILL DEVELOPMENT",
+  },
+  {
+    icon: "▥",
+    title: "Application Pipeline",
+    description:
+      "Keep your job applications organised from your first application to the final decision.",
+    tag: "JOB ORGANISATION",
+  },
+  {
+    icon: "↗",
+    title: "Career Roadmap",
+    description:
+      "Break your career goals into clear milestones and track your professional growth.",
+    tag: "CAREER PLANNING",
+  },
 ];
 
 const plans = [
-    {
-        name: "Free",
-        subtitle: "Start building your career profile.",
-        price: "₹0",
-        billing: "Free forever",
-        credits: "2 shared AI credits",
-        description:
-            "Use your credits for AI resume analysis, AI resume creation or AI improvement.",
-        features: [
-            "2 shared AI credits",
-            "AI resume analysis & creation",
-            "ATS score and key insights",
-            "Basic resume feedback",
-            "Free resume templates",
-            "PDF download",
-            "Browse job opportunities",
-        ],
-        locked: [
-            "Saved analysis history",
-            "Advanced AI rewriting",
-            "AI cover letter generator",
-            "Job application tracker",
-        ],
-    },
-    {
-        name: "Premium",
-        subtitle: "Unlock more power to improve your resume.",
-        price: "₹49",
-        billing: "One-time payment · 30 days",
-        credits: "23 Premium credits · 3 BONUS included",
-        description:
-            "Get 20 Premium credits plus 3 additional bonus credits to improve your resume with AI.",
-        popular: true,
-        features: [
-            "20 Premium credits",
-            "3 additional bonus credits",
-            "AI-powered full resume improvement",
-            "AI-powered selected section improvement",
-            "Access your Premium credit dashboard",
-            "30-day Premium validity",
-            "One-time payment · No auto-renewal",
-        ],
-        locked: [],
-    },
-    {
-        name: "Pro",
-        subtitle: "Your complete AI career workspace.",
-        price: "₹99",
-        billing: "One-time payment · 30 days",
-        credits: "50 additional AI credits",
-        description:
-            "Unlock advanced AI tools to manage your resume and job applications.",
-        features: [
-            "50 additional AI credits",
-            "Everything in Premium",
-            "AI resume creation and improvement",
-            "Advanced content rewriting",
-            "Job-specific resume tailoring",
-            "AI cover letter generator",
-            "Job application tracker",
-            "Career workspace",
-            "Manage saved career documents",
-        ],
-        locked: [],
-    },
+  {
+    name: "Free",
+    subtitle: "A great place to start",
+    price: "₹0",
+    period: "Forever free",
+    credits: "2 shared AI credits",
+    description: "Get started with the essential career tools.",
+    features: [
+      "ATS resume analysis",
+      "Basic resume feedback",
+      "Resume builder templates",
+      "PDF resume download",
+      "Browse job opportunities",
+    ],
+    limitations: [
+      "Advanced AI rewriting",
+      "AI cover letter generation",
+      "Saved career history",
+      "Advanced career tools",
+    ],
+    href: "/upload",
+    button: "Start for Free",
+    style: "free",
+  },
+  {
+    name: "Premium",
+    subtitle: "For your next career move",
+    price: "₹49",
+    period: "One-time · 30 days",
+    credits: "23 Premium credits",
+    description: "Get more AI assistance to improve your career documents.",
+    features: [
+      "Everything in Free",
+      "20 regular + 3 bonus credits",
+      "AI resume improvement",
+      "Improve selected resume sections",
+      "Advanced resume feedback",
+      "Premium career dashboard",
+      "30 days of Premium access",
+      "No automatic renewal",
+    ],
+    limitations: [],
+    href: "/premium",
+    button: "Get Premium",
+    style: "premium",
+  },
+  {
+    name: "Pro",
+    subtitle: "The complete career workspace",
+    price: "₹99",
+    period: "One-time · 30 days",
+    credits: "50 additional AI credits",
+    description:
+      "Take your career preparation further with advanced AI-powered tools.",
+    features: [
+      "Everything in Premium",
+      "50 additional AI credits",
+      "AI resume creation and improvement",
+      "Advanced resume rewriting",
+      "Job-specific resume tailoring",
+      "AI cover letter generation",
+      "Application tracking",
+      "Career workspace",
+      "Save career documents",
+    ],
+    limitations: [],
+    href: "/premium",
+    button: "Explore Pro",
+    style: "pro",
+  },
 ];
 
-export default function Home() {
-    const navigate = useNavigate();
-    const [quickScanFile, setQuickScanFile] = useState<File | null>(null);
-    const [quickScanError, setQuickScanError] = useState("");
-    const [quickScanInputKey, setQuickScanInputKey] = useState(0);
+const atsTips = [
+  {
+    number: "01",
+    icon: "⌕",
+    title: "Use relevant keywords",
+    description:
+      "Include skills, tools and qualifications that match the job description. Use them naturally in your experience and skills sections.",
+  },
+  {
+    number: "02",
+    icon: "▤",
+    title: "Keep formatting simple",
+    description:
+      "Use clear headings, readable fonts and a consistent layout. Avoid complicated tables and graphics that may confuse some ATS systems.",
+  },
+  {
+    number: "03",
+    icon: "↗",
+    title: "Show measurable results",
+    description:
+      "Describe what you achieved using numbers where possible, such as revenue increased, time saved or projects completed.",
+  },
+  {
+    number: "04",
+    icon: "✓",
+    title: "Tailor every application",
+    description:
+      "Adapt your summary, skills and experience to the role. A relevant resume is more useful than sending the same version everywhere.",
+  },
+];
 
-    const handleQuickScanFileChange = (
-        event: ChangeEvent<HTMLInputElement>
-    ) => {
-        const selectedFile = event.target.files?.[0] ?? null;
+const careerGuides = [
+  {
+    category: "RESUME WRITING",
+    title: "How to write a professional resume with no experience",
+    description:
+      "Learn how to present education, projects, internships and transferable skills when starting your career.",
+    icon: "▤",
+    href: "/make-resume",
+    color: "violet",
+  },
+  {
+    category: "JOB SEARCH",
+    title: "How to prepare your CV for Gulf country jobs",
+    description:
+      "Understand how to prepare your application when exploring opportunities across the UAE and other Gulf markets.",
+    icon: "⌕",
+    href: "/jobs",
+    color: "cyan",
+  },
+  {
+    category: "INTERVIEW PREPARATION",
+    title: "How to prepare for your next job interview",
+    description:
+      "Organise examples of your work, practise common questions and communicate your strengths clearly.",
+    icon: "◎",
+    href: "/improve-resume",
+    color: "pink",
+  },
+];
 
-        if (!selectedFile) return;
+const globalMarkets = [
+  {
+    country: "United Arab Emirates",
+    short: "UAE",
+    city: "Dubai · Abu Dhabi · Sharjah",
+    flag: "🇦🇪",
+    description: "Explore opportunities across technology, finance, hospitality and more.",
+  },
+  {
+    country: "Saudi Arabia",
+    short: "KSA",
+    city: "Riyadh · Jeddah · NEOM",
+    flag: "🇸🇦",
+    description: "Discover roles across growing business, technology and infrastructure sectors.",
+  },
+  {
+    country: "Qatar",
+    short: "QAT",
+    city: "Doha · Lusail",
+    flag: "🇶🇦",
+    description: "Explore opportunities in engineering, services, technology and business.",
+  },
+  {
+    country: "Other Gulf Markets",
+    short: "GCC",
+    city: "Oman · Bahrain · Kuwait",
+    flag: "🌍",
+    description: "Broaden your search to more employers and locations across the Gulf.",
+  },
+];
 
-        const isPdf =
-            selectedFile.type === "application/pdf" ||
-            selectedFile.name.toLowerCase().endsWith(".pdf");
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  align = "left",
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  align?: "left" | "center";
+}) {
+  return (
+    <div
+      className={`mb-9 ${
+        align === "center" ? "mx-auto max-w-3xl text-center" : "max-w-3xl"
+      }`}
+    >
+      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-[10px] font-extrabold tracking-[0.18em] text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300">
+        <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+        {eyebrow}
+      </div>
+      <h2 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] dark:text-white">
+        {title}
+      </h2>
+      <p className="mt-3 text-sm leading-7 text-slate-500 sm:text-base dark:text-slate-400">
+        {description}
+      </p>
+    </div>
+  );
+}
 
-        if (!isPdf) {
-            setQuickScanFile(null);
-            setQuickScanError("Please choose a PDF resume.");
-            setQuickScanInputKey((key) => key + 1);
-            return;
-        }
+function ResumePreview({
+  role,
+  index,
+}: {
+  role: (typeof jobRoles)[number];
+  index: number;
+}) {
+  const themes = [
+    {
+      sidebar: "bg-violet-950",
+      accent: "text-violet-700",
+      line: "bg-violet-200",
+      heading: "bg-violet-700",
+    },
+    {
+      sidebar: "bg-slate-800",
+      accent: "text-blue-700",
+      line: "bg-blue-200",
+      heading: "bg-blue-700",
+    },
+    {
+      sidebar: "bg-indigo-950",
+      accent: "text-indigo-700",
+      line: "bg-indigo-200",
+      heading: "bg-indigo-700",
+    },
+    {
+      sidebar: "bg-emerald-950",
+      accent: "text-emerald-700",
+      line: "bg-emerald-200",
+      heading: "bg-emerald-700",
+    },
+  ];
 
-        setQuickScanFile(selectedFile);
-        setQuickScanError("");
-    };
+  const theme = themes[index % themes.length];
 
-    const handleQuickScanContinue = () => {
-        if (!quickScanFile) {
-            setQuickScanError("Please upload your resume in PDF format first.");
-            return;
-        }
-
-        navigate("/upload", { state: { file: quickScanFile } });
-    };
-
-    return (
-        <main className="min-h-screen w-full overflow-hidden">
-            {/* Navbar */}
-            <div className="w-full px-4 pt-4 sm:px-6 lg:px-8">
-                <Navbar />
+  return (
+    <div className="relative rounded-xl bg-slate-100 p-3 sm:p-4">
+      <div className="mx-auto min-h-77.5 max-w-77.5 overflow-hidden rounded-md bg-white shadow-xl transition duration-300 group-hover:-translate-y-1 group-hover:shadow-2xl sm:min-h-87.5">
+        <div className="flex min-h-77.5 sm:min-h-87.5">
+          <div className={`w-[31%] shrink-0 p-3 text-white ${theme.sidebar}`}>
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/50 bg-white/15 text-sm font-black">
+              {role.initials}
             </div>
 
-            {/* Hero: Resume Analysis */}
-            <section
-                id="analysis"
-                className="w-full scroll-mt-28 px-4 pb-16 pt-12 sm:px-6 lg:px-10 lg:pb-24 lg:pt-20"
-            >
-                <div className="mb-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                    <div className="max-w-3xl">
-                        <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-pink-500">
-                            HAMMERCV · RESUME INTELLIGENCE
-                        </p>
+            <p className="mb-2 text-[8px] font-black tracking-widest text-white/90">
+              CONTACT
+            </p>
+            <div className="mb-2 h-1 rounded-full bg-white/60" />
+            <div className="mb-2 h-1 w-4/5 rounded-full bg-white/35" />
+            <div className="mb-2 h-1 w-3/4 rounded-full bg-white/35" />
 
-                        <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                            Build a stronger{" "}
-                            <span className="bg-linear-to-r from-violet-600 via-fuchsia-500 to-pink-500 bg-clip-text text-transparent">
-                                career profile.
-                            </span>
-                        </h1>
+            <p className="mb-2 mt-6 text-[8px] font-black tracking-widest text-white/90">
+              SKILLS
+            </p>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="mb-2">
+                <div className="mb-1 h-1 w-4/5 rounded-full bg-white/65" />
+                <div className="h-1 rounded-full bg-white/20">
+                  <div
+                    className="h-1 rounded-full bg-white/80"
+                    style={{ width: `${90 - i * 10}%` }}
+                  />
+                </div>
+              </div>
+            ))}
 
-                        <p className="mt-5 max-w-2xl text-base leading-8 text-(--muted) sm:text-lg">
-                            Analyze your resume, create a professional CV and
-                            discover opportunities for your next career move.
-                        </p>
-                    </div>
+            <p className="mb-2 mt-6 text-[8px] font-black tracking-widest text-white/90">
+              EDUCATION
+            </p>
+            <div className="mb-2 h-1 rounded-full bg-white/60" />
+            <div className="h-1 w-3/4 rounded-full bg-white/35" />
+          </div>
 
-                    <div className="flex flex-wrap gap-3 text-sm">
-                        <span className="rounded-full border border-(--border) bg-(--surface) px-4 py-2 text-(--muted)">
-                            ✓ ATS insights
-                        </span>
-                        <span className="rounded-full border border-(--border) bg-(--surface) px-4 py-2 text-(--muted)">
-                            ✓ AI assistance
-                        </span>
-                    </div>
+          <div className="min-w-0 flex-1 p-4">
+            <h3 className="text-[13px] font-black leading-tight text-slate-900">
+              Alex Morgan
+            </h3>
+            <p className={`mt-1 text-[8px] font-bold ${theme.accent}`}>
+              {role.name.toUpperCase()}
+            </p>
+            <div className={`mt-3 h-1 w-12 rounded-full ${theme.heading}`} />
+
+            <p className={`mb-2 mt-4 text-[8px] font-black tracking-widest ${theme.accent}`}>
+              PROFESSIONAL SUMMARY
+            </p>
+            <div className="mb-1 h-1 rounded-full bg-slate-200" />
+            <div className="mb-1 h-1 rounded-full bg-slate-200" />
+            <div className="h-1 w-4/5 rounded-full bg-slate-200" />
+
+            <p className={`mb-2 mt-5 text-[8px] font-black tracking-widest ${theme.accent}`}>
+              EXPERIENCE
+            </p>
+            <p className="mb-2 text-[8px] font-bold text-slate-700">
+              Professional Experience
+            </p>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="mb-2">
+                <div className="mb-1 h-1 rounded-full bg-slate-200" />
+                <div className="mb-1 h-1 w-5/6 rounded-full bg-slate-200" />
+                <div className={`h-1 w-3/4 rounded-full ${theme.line}`} />
+              </div>
+            ))}
+
+            <p className={`mb-2 mt-4 text-[8px] font-black tracking-widest ${theme.accent}`}>
+              PROJECTS
+            </p>
+            <div className="mb-1 h-1 rounded-full bg-slate-200" />
+            <div className="h-1 w-4/5 rounded-full bg-slate-200" />
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute right-5 top-5 rounded-md bg-white px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-slate-600 shadow-md">
+        {role.template}
+      </div>
+    </div>
+  );
+}
+
+export default function Home() {
+  const navigate = useNavigate();
+  const [quickScanFile, setQuickScanFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState("");
+
+  function handleQuickScan(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setFileError("Please select a PDF file to continue.");
+      setQuickScanFile(null);
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setFileError("Your PDF must be smaller than 10 MB.");
+      setQuickScanFile(null);
+      return;
+    }
+
+    setFileError("");
+    setQuickScanFile(file);
+  }
+
+  function startQuickScan() {
+    if (!quickScanFile) {
+      setFileError("Please upload your resume PDF first.");
+      return;
+    }
+
+    navigate("/upload", { state: { file: quickScanFile } });
+  }
+
+  return (
+    <main className="min-h-screen w-full overflow-hidden bg-[#f8f9ff] text-slate-900 transition-colors duration-300 dark:bg-[#080b18] dark:text-white">
+      {/* NAVBAR */}
+      <div className="relative z-30 w-full px-3 pt-3 sm:px-5 sm:pt-4 lg:px-7">
+        <Navbar />
+      </div>
+
+      {/* HERO */}
+      <section className="relative w-full px-5 pb-16 pt-14 sm:px-8 sm:pb-24 sm:pt-20 lg:px-12 xl:px-16">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+          <div className="absolute -left-32 top-0 h-80 w-80 rounded-full bg-violet-300/30 blur-[100px] dark:bg-violet-700/20" />
+          <div className="absolute -right-20 top-10 h-96 w-96 rounded-full bg-cyan-300/30 blur-[110px] dark:bg-cyan-700/20" />
+          <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-pink-300/20 blur-[100px] dark:bg-pink-700/10" />
+        </div>
+
+        <div className="relative grid w-full items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+          <div className="max-w-4xl">
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-4 py-2 text-[10px] font-black tracking-[0.16em] text-violet-700 shadow-sm backdrop-blur dark:border-violet-400/20 dark:bg-white/5 dark:text-violet-300">
+              <span className="text-base">✦</span>
+              YOUR AI-POWERED CAREER WORKSPACE
+            </div>
+
+            <h1 className="text-4xl font-black leading-[1.12] tracking-[-0.045em] sm:text-5xl md:text-6xl xl:text-[72px]">
+              Your next career move
+              <span className="block bg-linear-to-r from-violet-600 via-blue-600 to-cyan-500 bg-clip-text text-transparent">
+                starts here.
+              </span>
+            </h1>
+
+            <p className="mt-6 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg dark:text-slate-400">
+              Build a standout resume, improve your ATS score, discover
+              opportunities and prepare for your next big career move — all in
+              one workspace.
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                to="/make-resume"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-violet-600 to-blue-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-500/30"
+              >
+                Build My Resume <span>→</span>
+              </Link>
+
+              <Link
+                to="/jobs"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-6 py-4 text-sm font-bold text-slate-800 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-violet-300 dark:border-white/10 dark:bg-white/5 dark:text-white"
+              >
+                Explore Jobs <span>↗</span>
+              </Link>
+            </div>
+
+            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span><span className="mr-2 text-emerald-500">✓</span>ATS-friendly tools</span>
+              <span><span className="mr-2 text-emerald-500">✓</span>Editable templates</span>
+              <span><span className="mr-2 text-emerald-500">✓</span>Free job search</span>
+            </div>
+          </div>
+
+          {/* HERO DASHBOARD PREVIEW */}
+          <div className="relative mx-auto w-full max-w-162.5 lg:mx-0 lg:ml-auto">
+            <div className="absolute -inset-5 rounded-[36px] bg-linear-to-br from-violet-400/30 via-blue-400/20 to-cyan-300/30 blur-2xl" />
+
+            <div className="relative rounded-[28px] border border-white/80 bg-white/80 p-4 shadow-2xl shadow-violet-900/10 backdrop-blur-xl sm:p-6 dark:border-white/10 dark:bg-[#11182b]/90">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-white/10">
+                <div>
+                  <p className="text-xs font-black tracking-widest text-slate-400">
+                    HAMMERCV WORKSPACE
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                    Career overview
+                  </p>
+                </div>
+                <div className="rounded-xl bg-violet-100 px-3 py-2 text-xs font-bold text-violet-700 dark:bg-violet-400/10 dark:text-violet-300">
+                  ✦ AI ASSISTED
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-linear-to-br from-violet-600 to-indigo-700 p-4 text-white">
+                  <p className="text-[10px] font-bold tracking-wider text-white/70">RESUME BUILDER</p>
+                  <div className="mt-4 text-3xl font-black">01</div>
+                  <p className="mt-1 text-xs text-white/70">Create your profile</p>
+                </div>
+                <div className="rounded-2xl bg-linear-to-br from-cyan-500 to-blue-600 p-4 text-white">
+                  <p className="text-[10px] font-bold tracking-wider text-white/70">JOB DISCOVERY</p>
+                  <div className="mt-4 text-3xl font-black">02</div>
+                  <p className="mt-1 text-xs text-white/70">Explore opportunities</p>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-white">Resume preview</p>
+                    <p className="mt-1 text-[10px] text-slate-400">Your professional story, beautifully presented</p>
+                  </div>
+                  <span className="rounded-lg bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                    EDITABLE
+                  </span>
                 </div>
 
-                <div className="grid items-stretch gap-6 lg:grid-cols-2">
-                    {/* Free Scan */}
-                    <article className="relative flex flex-col overflow-hidden rounded-3xl border border-emerald-500/30 bg-(--surface) p-6 shadow-sm sm:p-8 lg:p-9">
-                        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
-
-                        <div className="relative flex flex-1 flex-col">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <span className="rounded-full bg-emerald-500/10 px-4 py-2 text-xs font-bold tracking-wider text-emerald-600">
-                                    FREE · SIGN IN TO ANALYZE
-                                </span>
-                                <span className="text-sm font-semibold text-(--muted)">
-                                    AI resume analysis
-                                </span>
-                            </div>
-
-                            <h2 className="mt-7 text-2xl font-bold sm:text-3xl">
-                                Quick Resume Scan
-                            </h2>
-
-                            <p className="mt-3 max-w-xl leading-7 text-(--muted)">
-                                Understand your resume with an ATS score,
-                                strengths, weaknesses and practical
-                                improvement suggestions.
-                            </p>
-
-                            <div className="mt-8 flex flex-1 flex-col justify-center rounded-2xl border-2 border-dashed border-(--border) bg-(--surface-secondary) p-7 text-center transition duration-300 hover:-translate-y-1 hover:border-emerald-500/60 hover:shadow-lg hover:shadow-emerald-500/5 sm:p-10">
-                                <input
-                                    key={quickScanInputKey}
-                                    id="quick-scan-resume"
-                                    type="file"
-                                    accept="application/pdf,.pdf"
-                                    className="sr-only"
-                                    onChange={handleQuickScanFileChange}
-                                />
-
-                                <label
-                                    htmlFor="quick-scan-resume"
-                                    className="group mx-auto flex w-full cursor-pointer flex-col items-center"
-                                >
-                                    <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-3xl text-emerald-600 transition duration-300 group-hover:scale-110 group-hover:bg-emerald-500/15">
-                                        ↑
-                                    </span>
-
-                                    <span className="mt-5 text-lg font-bold">
-                                        {quickScanFile ? "Resume selected" : "Upload your resume"}
-                                    </span>
-
-                                    <span className="mt-2 max-w-full truncate text-sm text-(--muted)">
-                                        {quickScanFile
-                                            ? quickScanFile.name
-                                            : "PDF format · Start with your free AI credits"}
-                                    </span>
-
-                                    <span className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-2 text-sm font-semibold text-emerald-700 transition group-hover:bg-emerald-500/10">
-                                        {quickScanFile ? "Choose another PDF" : "Browse PDF"}
-                                    </span>
-                                </label>
-
-                                {quickScanError && (
-                                    <p className="mt-4 text-sm font-medium text-red-500" role="alert">
-                                        {quickScanError}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-                                <div>
-                                    <p className="text-sm font-bold">
-                                        2 shared AI credits
-                                    </p>
-                                    <p className="mt-1 text-xs text-(--muted)">
-                                        Analysis or AI resume creation
-                                    </p>
-                                    <p className="mt-1 text-xs text-emerald-600">
-                                        Sign in only when you start analysis
-                                    </p>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={handleQuickScanContinue}
-                                    className="inline-flex items-center gap-3 rounded-xl bg-emerald-600 px-6 py-4 font-bold text-white shadow-lg shadow-emerald-600/15 transition hover:-translate-y-1 hover:bg-emerald-700"
-                                >
-                                    Analyze Resume <span>→</span>
-                                </button>
-                            </div>
-                        </div>
-                    </article>
-
-                    {/* Premium Promotion */}
-                    <article className="relative flex flex-col overflow-hidden rounded-3xl border border-fuchsia-500/40 bg-(--surface) p-6 shadow-lg shadow-fuchsia-500/5 sm:p-8 lg:p-9">
-                        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-fuchsia-500/15 blur-3xl" />
-
-                        <div className="relative flex flex-1 flex-col">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <span className="rounded-full bg-linear-to-r from-violet-600 to-pink-500 px-4 py-2 text-xs font-bold tracking-wider text-white">
-                                    ✦ PREMIUM ACCESS
-                                </span>
-
-                                <span className="text-sm font-semibold text-(--muted)">
-                                    Unlock more possibilities
-                                </span>
-                            </div>
-
-                            <h2 className="mt-7 text-2xl font-bold sm:text-3xl">
-                                Take Your Resume Further
-                            </h2>
-
-                            <p className="mt-3 max-w-xl leading-7 text-(--muted)">
-                                Unlock AI-powered resume improvements, get
-                                additional credits and make your next career
-                                move with confidence.
-                            </p>
-
-                            <div className="mt-8 grid flex-1 gap-4 sm:grid-cols-2">
-                                <Link
-                                    to="/premium"
-                                    aria-label="Open Premium Dashboard to view Premium credits"
-                                    className="group block rounded-2xl border border-violet-500/20 bg-(--surface-secondary) p-6 text-center transition duration-300 hover:-translate-y-1 hover:border-violet-500/60 hover:shadow-lg hover:shadow-violet-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
-                                >
-                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-violet-500/10 text-2xl text-violet-500">
-                                        ✦
-                                    </div>
-
-                                    <h3 className="mt-4 font-bold">
-                                        23 Premium credits
-                                    </h3>
-
-                                    <p className="mt-1 text-xs text-(--muted)">
-                                        20 regular + 3 bonus credits
-                                    </p>
-
-                                    <span className="mt-3 inline-flex w-fit rounded-full bg-pink-500/10 px-3 py-1 text-xs font-bold text-pink-500">
-                                        +3 BONUS CREDITS
-                                    </span>
-                                    <span className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-violet-500 opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:opacity-100">
-                                        View Premium Credits <span aria-hidden="true">→</span>
-                                    </span>
-                                </Link>
-
-                                
-                                <Link
-                               to="/improve-resume"
-                            aria-label="Open AI Resume Improvement page"
-                                    className="group block rounded-2xl border border-fuchsia-500/20 bg-(--surface-secondary) p-6 text-center transition duration-300 hover:-translate-y-1 hover:border-fuchsia-500/60 hover:shadow-lg hover:shadow-fuchsia-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-500 focus-visible:ring-offset-2"
-                                >
-                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-pink-500/10 text-2xl text-pink-500">
-                                        ▤
-                                    </div>
-
-                                    <h3 className="mt-4 font-bold">
-                                        AI Resume Improvement
-                                    </h3>
-
-                                    <p className="mt-1 text-xs text-(--muted)">
-                                        Full resume and selected sections
-                                    </p>
-                                    <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-fuchsia-500 opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:opacity-100">
-                                        Improve Resume <span aria-hidden="true">→</span>
-                                    </span>
-                                </Link>
-                            </div>
-
-                            <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-                                <div>
-                                    <p className="text-sm font-bold">
-                                        ₹49 one-time
-                                    </p>
-                                    <p className="mt-1 text-xs text-(--muted)">
-                                        23 Premium credits · 30 days validity
-                                    </p>
-                                </div>
-
-                                <Link
-                                    to="/premium"
-                                    className="inline-flex items-center gap-3 rounded-xl bg-linear-to-r from-violet-600 to-pink-500 px-6 py-4 font-bold text-white shadow-lg shadow-fuchsia-500/20 transition hover:-translate-y-1 hover:shadow-xl"
-                                >
-                                    Unlock Premium <span>→</span>
-                                </Link>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            {/* Featured Resume Templates */}
-            <section
-                id="resume-roles"
-                className="w-full scroll-mt-28 border-y border-(--border) bg-(--surface)/50 px-4 py-16 sm:px-6 lg:px-10 lg:py-24"
-            >
-                <div className="mb-10 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                        <p className="text-sm font-bold uppercase tracking-[0.2em] text-pink-500">
-                            FEATURED RESUME TEMPLATES
-                        </p>
-
-                        <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
-                            Find the right resume for your role.
-                        </h2>
-
-                        <p className="mt-4 max-w-2xl leading-7 text-(--muted)">
-                            Explore role-specific resume structures, recommended
-                            skills and professional guidance to help you build
-                            a resume that fits your career goals.
-                        </p>
-                    </div>
-
-                    <span className="w-fit rounded-full border border-(--border) bg-(--surface) px-4 py-2 text-xs font-semibold text-(--muted)">
-                        Free to explore
-                    </span>
-                </div>
-
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {jobRoles.map((role) => (
-                        <Link
-                            key={role.title}
-                            to={role.href}
-                            className="group flex flex-col overflow-hidden rounded-2xl border border-(--border) bg-(--surface) transition duration-300 hover:-translate-y-1 hover:border-(--primary) hover:shadow-xl"
-                        >
-                            {/* Resume preview illustration */}
-                            <div className="relative flex h-48 items-center justify-center overflow-hidden bg-(--surface-secondary) p-5">
-                                <div className="w-32 rounded-md border border-(--border) bg-white p-3 shadow-lg transition duration-300 group-hover:scale-105">
-                                    <div className="h-2 w-16 rounded-full bg-violet-600" />
-                                    <div className="mt-2 h-1 w-20 rounded-full bg-gray-300" />
-                                    <div className="mt-4 h-1 w-full rounded-full bg-gray-200" />
-                                    <div className="mt-1 h-1 w-4/5 rounded-full bg-gray-200" />
-                                    <div className="mt-3 h-1 w-10 rounded-full bg-pink-400" />
-                                    <div className="mt-2 space-y-1">
-                                        <div className="h-1 w-full rounded-full bg-gray-200" />
-                                        <div className="h-1 w-5/6 rounded-full bg-gray-200" />
-                                        <div className="h-1 w-4/5 rounded-full bg-gray-200" />
-                                    </div>
-                                    <div className="mt-3 h-1 w-12 rounded-full bg-violet-400" />
-                                    <div className="mt-2 h-1 w-full rounded-full bg-gray-200" />
-                                    <div className="mt-1 h-1 w-3/4 rounded-full bg-gray-200" />
-                                </div>
-
-                                <span className="absolute right-4 top-4 rounded-full border border-(--border) bg-(--surface) px-3 py-1 text-[9px] font-bold tracking-wider text-(--primary)">
-                                    {role.category}
-                                </span>
-                            </div>
-
-                            <div className="flex flex-1 flex-col p-5">
-                                <div className="flex items-center justify-between gap-2">
-                                    <h3 className="font-bold">
-                                        {role.title}
-                                    </h3>
-                                    <span className="text-xl text-(--primary)">
-                                        {role.icon}
-                                    </span>
-                                </div>
-
-                                <p className="mt-2 text-xs leading-6 text-(--muted)">
-                                    {role.skills}
-                                </p>
-
-                                <p className="mt-3 text-xs font-medium text-(--muted)">
-                                    {role.style}
-                                </p>
-
-                                <div className="mt-5 flex items-center justify-between border-t border-(--border) pt-4">
-                                    <span className="text-xs font-semibold text-(--primary)">
-                                        Explore role guide
-                                    </span>
-                                    <span className="transition group-hover:translate-x-1">
-                                        →
-                                    </span>
-                                </div>
-                            </div>
-                        </Link>
+                <div className="mt-4 flex gap-3 rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
+                  <div className="w-1/3 rounded-lg bg-linear-to-b from-violet-100 to-blue-100 p-3 dark:from-violet-950 dark:to-blue-950">
+                    <div className="mx-auto h-10 w-10 rounded-full bg-white shadow-sm dark:bg-slate-700" />
+                    <div className="mt-3 h-1.5 rounded-full bg-violet-300" />
+                    <div className="mt-2 h-1 rounded-full bg-violet-200" />
+                    <div className="mt-1 h-1 w-4/5 rounded-full bg-violet-200" />
+                    <div className="mt-5 h-1.5 rounded-full bg-blue-300" />
+                    <div className="mt-2 h-1 rounded-full bg-blue-200" />
+                    <div className="mt-1 h-1 rounded-full bg-blue-200" />
+                  </div>
+                  <div className="flex-1 py-1">
+                    <div className="h-2 w-3/4 rounded-full bg-slate-700 dark:bg-white/80" />
+                    <div className="mt-2 h-1.5 w-1/2 rounded-full bg-slate-300 dark:bg-slate-600" />
+                    {["PROFILE", "EXPERIENCE", "EDUCATION", "SKILLS"].map((item) => (
+                      <div key={item} className="mt-3">
+                        <div className="mb-1 text-[8px] font-black tracking-widest text-violet-600 dark:text-violet-300">{item}</div>
+                        <div className="h-1 rounded-full bg-slate-200 dark:bg-slate-700" />
+                        <div className="mt-1 h-1 w-4/5 rounded-full bg-slate-200 dark:bg-slate-700" />
+                      </div>
                     ))}
+                  </div>
                 </div>
+              </div>
 
-                <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-(--border) bg-(--surface) p-6 sm:flex-row sm:items-center">
-                    <div>
-                        <h3 className="font-bold">
-                            Want to build your own resume?
-                        </h3>
-                        <p className="mt-1 text-sm text-(--muted)">
-                            Choose a free template, edit your details and download
-                            your resume.
-                        </p>
-                    </div>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {[["✦", "AI tools"], ["▤", "Templates"], ["⌕", "Job search"]].map(([icon, label]) => (
+                  <div key={label} className="rounded-xl border border-slate-100 bg-white px-2 py-3 text-center dark:border-white/10 dark:bg-white/4">
+                    <div className="text-lg text-violet-600 dark:text-violet-300">{icon}</div>
+                    <div className="mt-1 text-[10px] font-bold text-slate-600 dark:text-slate-300">{label}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-center text-[10px] text-slate-400">
+                Illustrative workspace preview
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-                    <Link
-                        to="/make-resume"
-                        className="primary-button inline-flex shrink-0 rounded-xl px-5 py-3 font-semibold text-white"
-                    >
-                        Build My Resume →
-                    </Link>
-                </div>
-            </section>
-
-            {/* Career Tools */}
-            <section
-                id="career-tools"
-                className="w-full scroll-mt-28 px-4 py-16 sm:px-6 lg:px-10 lg:py-24"
+      {/* CAREER PROGRESS DASHBOARD */}
+      <section className="w-full px-5 py-14 sm:px-8 lg:px-12 xl:px-16">
+        <div className="grid gap-7 rounded-[30px] border border-violet-100 bg-linear-to-br from-white via-violet-50 to-blue-50 p-6 shadow-sm sm:p-9 lg:grid-cols-[0.9fr_1.1fr] lg:items-center dark:border-white/10 dark:from-[#11182b] dark:via-[#17152f] dark:to-[#10233a]">
+          <div>
+            <SectionHeading
+              eyebrow="CAREER PROGRESS"
+              title="Your career, in one clear view."
+              description="A workspace concept for keeping your resume, job search and career preparation organised as you work towards your next opportunity."
+            />
+            <Link
+              to="/make-resume"
+              className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/20 transition hover:-translate-y-1 hover:bg-violet-700"
             >
-                <div className="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                    <div>
-                        <p className="text-sm font-bold uppercase tracking-[0.2em] text-pink-500">
-                            EXPLORE CAREER TOOLS
-                        </p>
+              Start your career journey <span>→</span>
+            </Link>
+          </div>
 
-                        <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
-                            Everything for your next career move.
-                        </h2>
-                    </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              { icon: "▤", title: "Resume readiness", value: "Build your resume", note: "Create and improve your CV", color: "violet" },
+              { icon: "⌕", title: "Job applications", value: "Explore jobs", note: "Discover relevant openings", color: "cyan" },
+              { icon: "✦", title: "AI assistance", value: "Improve your profile", note: "Get help with career documents", color: "pink" },
+              { icon: "◎", title: "Career planning", value: "Plan your next step", note: "Prepare for your next role", color: "emerald" },
+            ].map((item) => (
+              <div key={item.title} className="rounded-2xl border border-white bg-white/90 p-5 shadow-sm dark:border-white/10 dark:bg-white/4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xl text-violet-600 dark:text-violet-300">{item.icon}</span>
+                  <span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">GET STARTED</span>
+                </div>
+                <p className="mt-4 text-xs font-semibold text-slate-500 dark:text-slate-400">{item.title}</p>
+                <p className="mt-1 text-base font-black text-slate-900 dark:text-white">{item.value}</p>
+                <p className="mt-1 text-xs text-slate-400">{item.note}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-                    <p className="max-w-xl leading-7 text-(--muted)">
-                        One workspace to improve your resume, discover
-                        opportunities and prepare professional applications.
+      {/* QUICK SCAN */}
+      <section className="w-full px-5 pb-20 sm:px-8 lg:px-12 xl:px-16">
+        <div className="grid w-full gap-5 lg:grid-cols-[1.35fr_0.65fr]">
+          <div className="relative overflow-hidden rounded-[28px] bg-linear-to-br from-[#20104c] via-[#4826a6] to-[#315de5] p-6 text-white shadow-xl shadow-violet-900/15 sm:p-9">
+            <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-35 border-white/5" />
+            <div className="absolute -bottom-28 right-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
+
+            <div className="relative z-10">
+              <div className="mb-4 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-black tracking-widest text-violet-100">
+                FREE RESUME SCAN
+              </div>
+              <h2 className="text-2xl font-black sm:text-3xl">Give your resume a fresh start.</h2>
+              <p className="mt-3 max-w-lg text-sm leading-7 text-white/70">
+                Upload your PDF resume and get started with your resume analysis. Make your next application count.
+              </p>
+
+              <div className="mt-7 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur sm:p-5">
+                <label
+                  htmlFor="quick-resume-upload"
+                  className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/40 px-4 py-7 text-center transition hover:border-white hover:bg-white/10"
+                >
+                  <span className="mb-3 text-3xl">⇧</span>
+                  <span className="text-sm font-bold">
+                    {quickScanFile ? quickScanFile.name : "Choose your resume PDF"}
+                  </span>
+                  <span className="mt-1 text-xs text-white/60">PDF format · Maximum 10 MB</span>
+                  <input
+                    id="quick-resume-upload"
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleQuickScan}
+                    className="hidden"
+                  />
+                </label>
+
+                {fileError && <p className="mt-3 text-xs font-semibold text-pink-200">{fileError}</p>}
+
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-xs text-white/65">Free plan includes 2 shared AI credits.</span>
+                  <button
+                    type="button"
+                    onClick={startQuickScan}
+                    className="rounded-xl bg-white px-6 py-3 text-sm font-black text-violet-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50"
+                  >
+                    Analyze Resume →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative flex flex-col justify-between overflow-hidden rounded-[28px] border border-violet-100 bg-linear-to-br from-[#f2edff] to-[#e8f4ff] p-6 sm:p-8 dark:border-violet-400/10 dark:from-[#19152f] dark:to-[#10233a]">
+            <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-violet-300/30 blur-3xl dark:bg-violet-500/10" />
+            <div className="relative">
+              <div className="inline-flex rounded-full bg-violet-600 px-3 py-1.5 text-[10px] font-black tracking-widest text-white">PREMIUM ACCESS</div>
+              <div className="mt-6 text-4xl">✦</div>
+              <h3 className="mt-4 text-2xl font-black text-slate-900 dark:text-white">Ready to go further?</h3>
+              <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
+                Unlock more AI assistance and take your resume to the next level.
+              </p>
+            </div>
+
+            <div className="relative mt-8 flex items-end justify-between gap-3">
+              <div>
+                <div className="text-4xl font-black text-violet-700 dark:text-violet-300">₹49</div>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Premium · 30 days</p>
+              </div>
+              <Link to="/premium" className="
+  inline-flex items-center justify-center gap-2
+  rounded-xl
+  bg-linear-to-r from-violet-600 via-purple-600 to-pink-500
+  px-6 py-3
+  text-sm font-extrabold text-white
+  shadow-lg shadow-purple-500/25
+  transition-all duration-200
+  hover:-translate-y-1
+  hover:from-violet-700 hover:via-purple-700 hover:to-pink-600
+  hover:text-white
+  hover:shadow-xl hover:shadow-purple-500/35
+  focus-visible:outline-none
+  focus-visible:ring-4 focus-visible:ring-purple-400/30
+" >
+                Unlock Premium →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FEATURED RESUME TEMPLATES */}
+      <section className="w-full bg-white px-5 py-20 sm:px-8 lg:px-12 xl:px-16 dark:bg-[#0b1020]">
+        <SectionHeading
+          eyebrow="FEATURED RESUME TEMPLATES"
+          title="Choose a design. Build your next opportunity."
+          description="Explore role-focused resume layouts. Preview the structure, select a template and continue in the resume builder."
+        />
+
+        <div className="grid w-full grid-cols-1 gap-7 sm:grid-cols-2 xl:grid-cols-3">
+          {jobRoles.map((role, index) => (
+            <article
+              key={role.slug}
+              className="group overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-violet-300 hover:shadow-2xl hover:shadow-violet-500/10 dark:border-white/10 dark:bg-[#11182b] dark:hover:border-violet-400/40"
+            >
+              <ResumePreview role={role} index={index} />
+
+              <div className="px-2 pb-2 pt-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">{role.name}</h3>
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      {role.template} layout · Editable template
                     </p>
+                  </div>
+                  <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 text-[10px] font-black text-violet-700 dark:bg-violet-400/10 dark:text-violet-300">
+                    FREE
+                  </span>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                    {careerTools.map((tool) => (
-                        <Link
-                            key={tool.id}
-                            to={tool.href}
-                            id={tool.id}
-                            className="group flex min-h-64 flex-col rounded-3xl border border-(--border) bg-(--surface) p-6 shadow-sm transition duration-300 hover:-translate-y-2 hover:border-(--primary) hover:shadow-xl"
-                        >
-                            <div className="flex items-center justify-between">
-                                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-(--primary-soft) text-3xl text-(--primary)">
-                                    {tool.icon}
-                                </span>
-
-                                <span className="text-sm font-bold text-(--muted)">
-                                    {tool.number}
-                                </span>
-                            </div>
-
-                            <h3 className="mt-7 text-xl font-bold">
-                                {tool.title}
-                            </h3>
-
-                            <p className="mt-3 flex-1 text-sm leading-7 text-(--muted)">
-                                {tool.description}
-                            </p>
-
-                            <div className="mt-6 flex items-center justify-between border-t border-(--border) pt-5">
-                                <span className="text-[10px] font-bold tracking-wider text-(--primary)">
-                                    {tool.access}
-                                </span>
-
-                                <span className="text-lg transition group-hover:translate-x-1">
-                                    →
-                                </span>
-                            </div>
-                        </Link>
-                    ))}
-                </div>
-            </section>
-
-            {/* Premium and Pro Membership */}
-            <section
-                id="premium"
-                className="w-full scroll-mt-28 px-4 py-16 sm:px-6 lg:px-10 lg:py-24"
-            >
-                <div className="mb-12 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                        <p className="text-sm font-bold uppercase tracking-[0.2em] text-pink-500">
-                            HAMMERCV MEMBERSHIP
-                        </p>
-
-                        <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
-                            Unlock more with Premium and Pro.
-                        </h2>
-
-                        <p className="mt-4 max-w-2xl leading-7 text-(--muted)">
-                            Start free, unlock additional Premium credits or
-                            explore your complete AI-powered career workspace.
-                        </p>
-                    </div>
-
-                    <span className="w-fit rounded-full border border-(--border) bg-(--surface) px-4 py-2 text-xs text-(--muted)">
-                        One-time payment · No auto-renewal
-                    </span>
-                </div>
-
-                <div className="grid items-stretch gap-6 lg:grid-cols-3">
-                    {plans.map((plan) => (
-                        <article
-                            key={plan.name}
-                            className={`relative flex flex-col rounded-3xl border p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8 ${
-                                plan.popular
-                                    ? "border-pink-400 bg-linear-to-b from-pink-500/10 to-(--surface) shadow-lg shadow-pink-500/10"
-                                    : "border-(--border) bg-(--surface)"
-                            }`}
-                        >
-                            {plan.popular && (
-                                <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-linear-to-r from-violet-600 to-pink-500 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
-                                    MOST POPULAR
-                                </span>
-                            )}
-
-                            <h3 className="text-xl font-bold">
-                                {plan.name}
-                            </h3>
-
-                            <p className="mt-2 text-sm text-(--muted)">
-                                {plan.subtitle}
-                            </p>
-
-                            <div className="my-7">
-                                <span className="text-4xl font-bold tracking-tight">
-                                    {plan.price}
-                                </span>
-
-                                <p className="mt-2 text-xs text-(--muted)">
-                                    {plan.billing}
-                                </p>
-                            </div>
-
-                            <div className="mb-4 rounded-xl bg-(--primary-soft) px-4 py-3">
-                                <p className="text-sm font-bold text-(--primary)">
-                                    {plan.credits}
-                                </p>
-                            </div>
-
-                            {plan.name === "Premium" && (
-                                <div className="mb-5 rounded-xl border border-pink-500/20 bg-pink-500/5 px-4 py-3">
-                                    <p className="text-sm font-bold text-pink-500">
-                                        🎁 3 BONUS CREDITS INCLUDED
-                                    </p>
-                                    <p className="mt-1 text-xs text-(--muted)">
-                                        Get 23 credits for just ₹49.
-                                    </p>
-                                </div>
-                            )}
-
-                            <p className="mb-6 text-xs leading-6 text-(--muted)">
-                                {plan.description}
-                            </p>
-
-                            <div className="flex-1">
-                                <p className="mb-4 text-xs font-bold uppercase tracking-wider text-(--muted)">
-                                    Included features
-                                </p>
-
-                                <ul className="space-y-3">
-                                    {plan.features.map((feature) => (
-                                        <li
-                                            key={feature}
-                                            className="flex items-start gap-3 text-sm"
-                                        >
-                                            <span className="font-bold text-emerald-500">
-                                                ✓
-                                            </span>
-                                            <span>{feature}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-
-                                {plan.locked.length > 0 && (
-                                    <div className="mt-7 border-t border-(--border) pt-5">
-                                        <p className="mb-4 text-xs font-bold uppercase tracking-wider text-(--muted)">
-                                            Unlock with a paid plan
-                                        </p>
-
-                                        <ul className="space-y-3">
-                                            {plan.locked.map((feature) => (
-                                                <li
-                                                    key={feature}
-                                                    className="flex items-start gap-3 text-sm text-(--muted)"
-                                                >
-                                                    <span className="text-pink-500">
-                                                        🔒
-                                                    </span>
-                                                    <span>{feature}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )}
-                            </div>
-
-                            {plan.name === "Free" ? (
-                                <Link
-                                    to="/upload?plan=free"
-                                    className="primary-button mt-8 block rounded-xl px-5 py-3 text-center font-semibold text-white"
-                                >
-                                    Start Free
-                                </Link>
-                            ) : plan.name === "Premium" ? (
-                                <Link
-                                    to="/premium"
-                                    className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-violet-600 to-pink-500 px-5 py-3 font-bold text-white shadow-lg shadow-fuchsia-500/20 transition hover:-translate-y-1 hover:shadow-xl"
-                                >
-                                    <span>✦</span>
-                                    Unlock Premium
-                                    <span>→</span>
-                                </Link>
-                            ) : (
-                                <button
-                                    type="button"
-                                    disabled
-                                    className="mt-8 w-full cursor-not-allowed rounded-xl border border-(--border) bg-(--surface-secondary) px-5 py-3 font-semibold text-(--muted) opacity-80"
-                                    title="The Pro plan is not available yet"
-                                >
-                                    Pro — Coming Soon
-                                </button>
-                            )}
-                        </article>
-                    ))}
-                </div>
-
-                <p className="mt-8 text-center text-xs leading-6 text-(--muted)">
-                    Premium credits are valid for 30 days from activation.
-                    No automatic renewal.
+                <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                  A structured starting point for your {role.name.toLowerCase()} resume. Add your own details and experience in the builder.
                 </p>
-            </section>
-        </main>
-    );
+
+                <Link
+                  to={`/make-resume?role=${role.slug}&template=${role.template}`}
+                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-violet-600 to-blue-600 px-5 py-3.5 text-sm font-black text-white shadow-md shadow-violet-500/20 transition hover:-translate-y-0.5 hover:shadow-lg"
+                >
+                  Use This Template <span>→</span>
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="mt-10 text-center">
+          <Link to="/make-resume" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-400 hover:text-violet-700 dark:border-white/10 dark:bg-white/5 dark:text-white">
+            Explore Resume Builder <span>→</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* CAREER TOOLS */}
+      <section className="w-full px-5 py-20 sm:px-8 lg:px-12 xl:px-16">
+        <SectionHeading
+          eyebrow="YOUR CAREER TOOLKIT"
+          title="Everything you need to move forward."
+          description="From your first resume draft to discovering your next opportunity, bring your career essentials together."
+          align="center"
+        />
+
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {careerTools.map((tool) => {
+            const colorClasses: Record<string, string> = {
+              violet: "bg-violet-100 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300",
+              cyan: "bg-cyan-100 text-cyan-700 dark:bg-cyan-400/10 dark:text-cyan-300",
+              emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300",
+              pink: "bg-pink-100 text-pink-700 dark:bg-pink-400/10 dark:text-pink-300",
+            };
+
+            return (
+              <Link
+                key={tool.number}
+                to={tool.href}
+                className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 transition duration-300 hover:-translate-y-2 hover:border-violet-300 hover:shadow-xl hover:shadow-violet-500/10 dark:border-white/10 dark:bg-[#11182b]"
+              >
+                <div className="flex items-center justify-between">
+                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ${colorClasses[tool.color]}`}>
+                    {tool.icon}
+                  </div>
+                  <span className="text-xs font-black text-slate-300 dark:text-slate-600">{tool.number}</span>
+                </div>
+                <div className="mt-6 text-[9px] font-black tracking-[0.15em] text-violet-600 dark:text-violet-300">{tool.tag}</div>
+                <h3 className="mt-2 text-lg font-black text-slate-900 dark:text-white">{tool.title}</h3>
+                <p className="mt-3 min-h-19.5 text-sm leading-6 text-slate-500 dark:text-slate-400">{tool.description}</p>
+                <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs font-bold text-slate-700 dark:border-white/10 dark:text-slate-300">
+                  Open tool <span className="transition group-hover:translate-x-1">→</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ATS RESUME TIPS */}
+      <section className="w-full bg-white px-5 py-20 sm:px-8 lg:px-12 xl:px-16 dark:bg-[#0b1020]">
+        <SectionHeading
+          eyebrow="SMARTER RESUME WRITING"
+          title="Make your resume more ATS-friendly."
+          description="A few practical ways to make your resume easier for applicant tracking systems and recruiters to understand."
+        />
+
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {atsTips.map((tip) => (
+            <div key={tip.number} className="rounded-[22px] border border-slate-200 bg-slate-50 p-6 transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-lg dark:border-white/10 dark:bg-[#11182b]">
+              <div className="flex items-center justify-between">
+                <span className="text-3xl font-black text-violet-600/20 dark:text-violet-300/30">{tip.number}</span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-xl text-violet-700 dark:bg-violet-400/10 dark:text-violet-300">{tip.icon}</span>
+              </div>
+              <h3 className="mt-6 text-lg font-black text-slate-900 dark:text-white">{tip.title}</h3>
+              <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">{tip.description}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl bg-violet-50 p-6 sm:flex-row sm:items-center dark:bg-violet-400/10">
+          <div>
+            <h3 className="font-black text-slate-900 dark:text-white">Want feedback on your current resume?</h3>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Use HammerCV to get started with a resume analysis.</p>
+          </div>
+          <Link to="/upload" className="shrink-0 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-700">
+            Analyze My Resume →
+          </Link>
+        </div>
+      </section>
+
+      {/* GLOBAL CAREER OPPORTUNITIES */}
+      <section className="w-full px-5 py-20 sm:px-8 lg:px-12 xl:px-16">
+        <SectionHeading
+          eyebrow="EXPLORE GLOBAL OPPORTUNITIES"
+          title="Take your career beyond borders."
+          description="Explore career possibilities in the Gulf region and beyond. Choose a market to start discovering available opportunities."
+        />
+
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {globalMarkets.map((market) => (
+            <div key={market.short} className="group rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-violet-300 hover:shadow-xl dark:border-white/10 dark:bg-[#11182b]">
+              <div className="flex items-center justify-between">
+                <span className="text-4xl">{market.flag}</span>
+                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-500 dark:bg-white/10 dark:text-slate-300">{market.short}</span>
+              </div>
+              <h3 className="mt-5 text-lg font-black text-slate-900 dark:text-white">{market.country}</h3>
+              <p className="mt-1 text-xs font-semibold text-violet-600 dark:text-violet-300">{market.city}</p>
+              <p className="mt-4 min-h-18 text-sm leading-6 text-slate-500 dark:text-slate-400">{market.description}</p>
+              <Link to="/jobs" className="mt-5 inline-flex items-center gap-2 text-sm font-black text-violet-700 transition group-hover:gap-3 dark:text-violet-300">
+                Explore jobs <span>→</span>
+              </Link>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-6 text-xs leading-6 text-slate-400">
+          Job availability depends on current employer listings. These locations are career-search destinations, not a guarantee of open vacancies.
+        </p>
+      </section>
+
+      {/* CAREER TIPS & GUIDES */}
+      <section className="w-full bg-white px-5 py-20 sm:px-8 lg:px-12 xl:px-16 dark:bg-[#0b1020]">
+        <SectionHeading
+          eyebrow="CAREER TIPS & GUIDES"
+          title="A little guidance goes a long way."
+          description="Explore practical starting points for writing your resume, preparing for opportunities and building your career."
+        />
+
+        <div className="grid gap-5 lg:grid-cols-3">
+          {careerGuides.map((guide) => (
+            <article key={guide.title} className="group overflow-hidden rounded-3xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-xl dark:border-white/10 dark:bg-[#11182b]">
+              <div className="flex h-36 items-center justify-center bg-linear-to-br from-violet-100 via-blue-50 to-cyan-100 dark:from-violet-950/60 dark:via-blue-950/40 dark:to-cyan-950/50">
+                <span className="text-6xl font-black text-violet-600/60 dark:text-violet-300/60">{guide.icon}</span>
+              </div>
+              <div className="p-6">
+                <p className="text-[10px] font-black tracking-[0.16em] text-violet-600 dark:text-violet-300">{guide.category}</p>
+                <h3 className="mt-3 text-xl font-black leading-snug text-slate-900 dark:text-white">{guide.title}</h3>
+                <p className="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400">{guide.description}</p>
+                <Link to={guide.href} className="mt-5 inline-flex items-center gap-2 text-sm font-black text-violet-700 transition group-hover:gap-3 dark:text-violet-300">
+                  Get started <span>→</span>
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* CAREER LAUNCHPAD */}
+      <section className="relative w-full overflow-hidden bg-[#10132a] px-5 py-20 text-white sm:px-8 lg:px-12 xl:px-16">
+        <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-violet-600/20 blur-[100px]" />
+        <div className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-cyan-500/15 blur-[100px]" />
+
+        <div className="relative">
+          <SectionHeading
+            eyebrow="BEYOND YOUR RESUME"
+            title="Build a career, not just a CV."
+            description="Your professional journey doesn't stop when your resume is ready. Discover the tools HammerCV plans to bring together for your next steps."
+            align="center"
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {launchpadFeatures.map((feature, index) => {
+              const colors = [
+                "from-violet-500/20 to-indigo-500/5 border-violet-400/20",
+                "from-cyan-500/20 to-blue-500/5 border-cyan-400/20",
+                "from-emerald-500/20 to-teal-500/5 border-emerald-400/20",
+                "from-pink-500/20 to-rose-500/5 border-pink-400/20",
+              ];
+
+              return (
+                <div key={feature.title} className={`rounded-2xl border bg-linear-to-br ${colors[index]} p-6 transition duration-300 hover:-translate-y-1`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-3xl">{feature.icon}</span>
+                    <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[9px] font-bold tracking-wider text-slate-300">PLANNED</span>
+                  </div>
+                  <div className="mt-6 text-[9px] font-black tracking-[0.16em] text-violet-300">{feature.tag}</div>
+                  <h3 className="mt-2 text-lg font-black">{feature.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-slate-400">{feature.description}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* MEMBERSHIPS */}
+      <section className="w-full bg-white px-5 py-20 sm:px-8 lg:px-12 xl:px-16 dark:bg-[#0b1020]">
+        <SectionHeading
+          eyebrow="MEMBERSHIP PLANS"
+          title="Choose how far you want to go."
+          description="Start for free or unlock more AI-powered career tools with a membership that fits your goals."
+          align="center"
+        />
+
+        <div className="grid w-full items-stretch gap-5 lg:grid-cols-3">
+          {plans.map((plan) => (
+            <div
+              key={plan.name}
+              className={`relative flex flex-col rounded-[26px] border p-6 transition duration-300 hover:-translate-y-1 sm:p-7 ${
+                plan.style === "pro"
+                  ? "border-violet-500 bg-linear-to-br from-[#21104e] via-[#342078] to-[#174a86] text-white shadow-2xl shadow-violet-900/20 lg:scale-[1.02]"
+                  : plan.style === "premium"
+                    ? "border-violet-200 bg-linear-to-br from-violet-50 to-white shadow-lg shadow-violet-500/5 dark:border-violet-400/20 dark:from-[#17132e] dark:to-[#11182b]"
+                    : "border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-[#11182b]"
+              }`}
+            >
+              {plan.style === "premium" && (
+                <div className="absolute -top-3 left-6 rounded-full bg-violet-600 px-4 py-1.5 text-[9px] font-black tracking-widest text-white shadow-lg">GREAT VALUE</div>
+              )}
+              {plan.style === "pro" && (
+                <div className="absolute -top-3 left-6 rounded-full bg-linear-to-r from-amber-300 to-yellow-400 px-4 py-1.5 text-[9px] font-black tracking-widest text-violet-950 shadow-lg">✦ COMPLETE CAREER EXPERIENCE</div>
+              )}
+
+              <div className="mt-3">
+                <p className={`text-xs font-black uppercase tracking-[0.16em] ${plan.style === "pro" ? "text-violet-200" : "text-violet-600 dark:text-violet-300"}`}>{plan.name}</p>
+                <h3 className={`mt-2 text-2xl font-black ${plan.style === "pro" ? "text-white" : "text-slate-900 dark:text-white"}`}>{plan.subtitle}</h3>
+                <p className={`mt-3 min-h-12 text-sm leading-6 ${plan.style === "pro" ? "text-violet-100/70" : "text-slate-500 dark:text-slate-400"}`}>{plan.description}</p>
+              </div>
+
+              <div className="mt-6 border-b border-current/10 pb-6">
+                <div className="flex items-end gap-2">
+                  <span className="text-4xl font-black tracking-tight">{plan.price}</span>
+                  <span className={`pb-1 text-xs ${plan.style === "pro" ? "text-violet-200" : "text-slate-400"}`}>{plan.period}</span>
+                </div>
+                <div className={`mt-4 inline-flex rounded-xl px-3 py-2 text-xs font-bold ${plan.style === "pro" ? "bg-white/10 text-white" : "bg-violet-100 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300"}`}>
+                  ✦ {plan.credits}
+                </div>
+              </div>
+
+              <div className="flex-1 pt-6">
+                <p className="mb-4 text-[10px] font-black tracking-[0.15em] opacity-70">WHAT'S INCLUDED</p>
+                <ul className="space-y-3">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5 text-sm">
+                      <span className={`mt-0.5 font-black ${plan.style === "pro" ? "text-emerald-300" : "text-emerald-600 dark:text-emerald-400"}`}>✓</span>
+                      <span className={plan.style === "pro" ? "text-violet-50" : "text-slate-600 dark:text-slate-300"}>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {plan.limitations.length > 0 && (
+                  <div className="mt-6 border-t border-slate-200 pt-5 dark:border-white/10">
+                    <p className="mb-3 text-[10px] font-black tracking-widest text-slate-400">NOT INCLUDED</p>
+                    <ul className="space-y-2">
+                      {plan.limitations.map((item) => (
+                        <li key={item} className="flex items-start gap-2 text-xs text-slate-400">
+                          <span>—</span>{item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                to={plan.href}
+                className={`mt-8 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-4 text-sm font-black transition duration-300 hover:-translate-y-1 ${
+                  plan.style === "pro"
+                    ? "bg-linear-to-r from-amber-300 to-yellow-400 text-violet-950 shadow-lg shadow-black/20 hover:from-yellow-200 hover:to-amber-300"
+                    : plan.style === "premium"
+                      ? "bg-linear-to-r from-violet-600 to-blue-600 text-white shadow-lg shadow-violet-500/20 hover:shadow-xl"
+                      : "border border-slate-200 bg-white text-slate-800 hover:border-violet-400 hover:text-violet-700 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                }`}
+              >
+                {plan.button} <span>→</span>
+              </Link>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-8 text-center text-xs leading-6 text-slate-400">
+          Membership prices and credit allocations are displayed as configured for HammerCV. Check the Premium page for the current purchase details.
+        </p>
+      </section>
+
+      {/* FINAL CTA - NO ADDITIONAL FOOTER */}
+      <section className="w-full px-5 pb-20 sm:px-8 lg:px-12 xl:px-16">
+        <div className="relative w-full overflow-hidden rounded-[30px] bg-linear-to-r from-violet-700 via-indigo-700 to-blue-600 px-6 py-12 text-center text-white shadow-2xl shadow-violet-900/20 sm:px-12 sm:py-16">
+          <div className="absolute -left-20 -top-24 h-64 w-64 rounded-full border-35 border-white/5" />
+          <div className="absolute -bottom-32 -right-20 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
+          <div className="relative">
+            <div className="text-3xl">✦</div>
+            <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">
+              Your next opportunity is waiting.
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
+              Build your resume, explore opportunities and take the next step towards the career you want.
+            </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link to="/make-resume" className="    group inline-flex items-center justify-center gap-3
+    rounded-xl border border-violet-300/30
+    bg-linear-to-r from-violet-600 via-purple-600 to-fuchsia-600
+    px-7 py-4 text-sm font-extrabold text-white
+    shadow-lg shadow-purple-500/30
+    transition-all duration-300 ease-out
+    hover:-translate-y-1 hover:scale-[1.02]
+    hover:from-violet-700 hover:via-purple-700 hover:to-fuchsia-700
+    hover:shadow-xl hover:shadow-purple-500/40
+    focus-visible:outline-none
+    focus-visible:ring-4 focus-visible:ring-violet-400/40">
+                Start Building Your Resume →
+              </Link>
+              <Link to="/jobs" className="rounded-xl border border-white/30 bg-white/10 px-7 py-4 text-sm font-bold text-white transition hover:-translate-y-1 hover:bg-white/20">
+                Find Opportunities
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }

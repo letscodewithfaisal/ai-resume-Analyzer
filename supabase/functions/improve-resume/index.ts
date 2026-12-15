@@ -2,14 +2,14 @@
 import { withSupabase } from "@supabase/server";
 
 const GEMINI_MODELS = [
-  "gemini-4-hydrogen",
-  "gemini-3.8-flash",
+  "gemini-3.1-flash-lite",
   "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen",
 ];
-
 const MAX_PDF_SIZE = 10 * 1024 * 1024;
-const REQUEST_TIMEOUT_MS = 18_000;
-const TOTAL_AI_TIMEOUT_MS = 55_000;
+const REQUEST_TIMEOUT_MS = 22_000;
+const TOTAL_AI_TIMEOUT_MS = 75_000;
 
 const ALLOWED_SECTIONS = [
   "professionalSummary",
@@ -520,6 +520,7 @@ When no job description is supplied, missingQualifications must be an empty arra
  * Temporary HTTP errors include 408, 429 and common 5xx errors.
  * The overall request is limited by TOTAL_AI_TIMEOUT_MS.
  */
+
 async function requestGemini(
   apiKey: string,
   pdfBase64: string,
@@ -528,8 +529,8 @@ async function requestGemini(
   const deadline = Date.now() + TOTAL_AI_TIMEOUT_MS;
 
   let lastError: unknown;
-  let sawTemporaryFailure = false;
   let lastStatus = 0;
+  let sawTemporaryFailure = false;
 
   const retryableStatuses = new Set([
     408,
@@ -545,19 +546,25 @@ async function requestGemini(
       const remainingTime = deadline - Date.now();
 
       if (remainingTime <= 1500) {
+        console.warn("Gemini total processing deadline reached.");
         break;
       }
 
       const controller = new AbortController();
 
+      const requestTimeout = Math.min(
+        REQUEST_TIMEOUT_MS,
+        remainingTime - 500
+      );
+
       const timeout = setTimeout(
         () => controller.abort(),
-        Math.min(REQUEST_TIMEOUT_MS, remainingTime - 500)
+        requestTimeout
       );
 
       try {
         console.log(
-          `Gemini request: model=${model}, attempt=${attempt + 1}`
+          `Gemini request: model=${model}, attempt=${attempt + 1}, timeout=${requestTimeout}ms`
         );
 
         const response = await fetch(
@@ -603,34 +610,37 @@ async function requestGemini(
           );
 
           console.error(
-            `Gemini model ${model} returned HTTP ${response.status}`
+            `Gemini model ${model} returned HTTP ${response.status}:`,
+            errorText.slice(0, 300)
           );
 
-          if (retryableStatuses.has(response.status)) {
-            sawTemporaryFailure = true;
+          if (!retryableStatuses.has(response.status)) {
+            break;
+          }
 
-            if (attempt === 0) {
-              const retryAfterHeader =
-                response.headers.get("Retry-After");
+          sawTemporaryFailure = true;
 
-              const retryAfterSeconds =
-                retryAfterHeader !== null
-                  ? Number(retryAfterHeader)
-                  : NaN;
+          if (attempt === 0) {
+            const retryAfterHeader =
+              response.headers.get("Retry-After");
 
-              const delay =
-                Number.isFinite(retryAfterSeconds) &&
-                retryAfterSeconds > 0
-                  ? Math.min(retryAfterSeconds * 1000, 2500)
-                  : 1000;
+            const retryAfterSeconds =
+              retryAfterHeader !== null
+                ? Number(retryAfterHeader)
+                : NaN;
 
-              if (deadline - Date.now() > delay + 1500) {
-                await new Promise((resolve) =>
-                  setTimeout(resolve, delay)
-                );
+            const delay =
+              Number.isFinite(retryAfterSeconds) &&
+              retryAfterSeconds > 0
+                ? Math.min(retryAfterSeconds * 1000, 3000)
+                : 1200;
 
-                continue;
-              }
+            if (deadline - Date.now() > delay + 2000) {
+              await new Promise((resolve) =>
+                setTimeout(resolve, delay)
+              );
+
+              continue;
             }
           }
 
@@ -664,19 +674,23 @@ async function requestGemini(
           sawTemporaryFailure = true;
 
           console.error(
-            `Gemini request timed out: ${model}`
+            `Gemini request timed out: ${model}, attempt ${attempt + 1}`
           );
-        } else {
-          console.error(
-            `Gemini attempt failed: ${model}`,
-            error
-          );
+
+          // Move to the next model instead of repeating
+          // another full timeout on the same model.
+          break;
         }
+
+        console.error(
+          `Gemini attempt failed: ${model}, attempt ${attempt + 1}`,
+          error
+        );
 
         if (attempt === 0) {
           const delay = 1000;
 
-          if (deadline - Date.now() > delay + 1500) {
+          if (deadline - Date.now() > delay + 2000) {
             await new Promise((resolve) =>
               setTimeout(resolve, delay)
             );
@@ -695,7 +709,10 @@ async function requestGemini(
   console.error("All Gemini models failed:", {
     lastStatus,
     sawTemporaryFailure,
-    error: lastError,
+    error:
+      lastError instanceof Error
+        ? lastError.message
+        : String(lastError),
   });
 
   if (sawTemporaryFailure) {
