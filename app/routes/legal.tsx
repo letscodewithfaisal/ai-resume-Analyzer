@@ -71,18 +71,18 @@ export const meta = () => [
 
 const Legal = () => {
   return (
-    <div className="min-h-screen overflow-hidden bg-[#090713] text-white">
+    <div className="min-h-screen w-full overflow-hidden bg-[#090713] text-white">
       <Navbar />
 
-      <main className="relative">
+      <main className="relative w-full">
         {/* Background effects */}
         <div className="pointer-events-none absolute -top-40 left-[5%] h-80 w-80 rounded-full bg-purple-600/15 blur-[120px]" />
         <div className="pointer-events-none absolute right-0 top-96 h-96 w-96 rounded-full bg-blue-600/10 blur-[130px]" />
         <div className="pointer-events-none absolute bottom-20 left-[35%] h-80 w-80 rounded-full bg-indigo-600/10 blur-[130px]" />
 
         {/* Hero section */}
-        <section className="relative px-5 pb-16 pt-20 sm:px-8 sm:pb-20 sm:pt-28 lg:px-12">
-          <div className="mx-auto max-w-5xl text-center">
+        <section className="relative w-full px-4 pb-14 pt-16 sm:px-6 sm:pb-16 sm:pt-20 lg:px-10 xl:px-14">
+          <div className="w-full text-center">
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-purple-500/25 bg-purple-500/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-purple-300">
               <span>✦</span>
               HammerCV Information
@@ -95,52 +95,55 @@ const Legal = () => {
               </span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-gray-400 sm:text-base sm:leading-8">
+            <p className="mx-auto mt-6 w-full text-sm leading-7 text-gray-400 sm:text-base sm:leading-8">
               Transparency and trust matter to us. Explore the policies and
               important information about HammerCV, your account, personal
               data, memberships, and the services we provide.
             </p>
 
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              {["Privacy & Security", "Membership Terms", "AI Transparency"].map(
-                (item) => (
-                  <span
-                    key={item}
-                    className="rounded-full border border-white/10 bg-white/4 px-4 py-2 text-xs font-medium text-gray-300"
-                  >
-                    {item}
-                  </span>
-                )
-              )}
+              {[
+                "Privacy & Security",
+                "Membership Terms",
+                "AI Transparency",
+              ].map((item) => (
+                <span
+                  key={item}
+                  className="rounded-full border border-white/10 bg-white/4 px-4 py-2 text-xs font-medium text-gray-300"
+                >
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
         </section>
 
         {/* Legal documents */}
-        <section className="relative px-5 pb-20 sm:px-8 lg:px-12">
-          <div className="mx-auto max-w-7xl">
-            <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <section className="relative w-full px-4 pb-16 sm:px-6 sm:pb-20 lg:px-10 xl:px-14">
+          <div className="w-full">
+            <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-purple-400">
                   Important information
                 </p>
+
                 <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
                   Policies & Documents
                 </h2>
               </div>
 
-              <p className="max-w-md text-sm leading-6 text-gray-500 sm:text-right">
+              <p className="text-sm leading-6 text-gray-500 sm:max-w-md sm:text-right">
                 Please take a moment to review the policies that apply when
                 using HammerCV.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {legalDocuments.map((document) => (
                 <Link
                   key={document.path}
                   to={document.path}
-                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/40 hover:bg-white/6 hover:shadow-xl hover:shadow-purple-950/20"
+                  className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/40 hover:bg-white/6 hover:shadow-xl hover:shadow-purple-950/20 sm:p-6"
                 >
                   <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-purple-500/0 blur-3xl transition-all duration-500 group-hover:bg-purple-500/15" />
 
@@ -184,10 +187,10 @@ const Legal = () => {
         </section>
 
         {/* Contact section */}
-        <section className="relative px-5 pb-20 sm:px-8 lg:px-12">
-          <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-purple-500/20 bg-linear-to-br from-purple-500/12 via-white/[0.035] to-blue-500/10 p-7 sm:p-10 lg:p-12">
-            <div className="flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-xl">
+        <section className="relative w-full px-4 pb-16 sm:px-6 sm:pb-20 lg:px-10 xl:px-14">
+          <div className="w-full overflow-hidden rounded-3xl border border-purple-500/20 bg-linear-to-br from-purple-500/12 via-white/[0.035] to-blue-500/10 p-6 sm:p-8 lg:p-10">
+            <div className="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
+              <div className="w-full lg:flex-1">
                 <div className="text-xs font-bold uppercase tracking-[0.2em] text-purple-300">
                   Need assistance?
                 </div>

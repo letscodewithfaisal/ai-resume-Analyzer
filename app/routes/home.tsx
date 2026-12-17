@@ -1,3 +1,4 @@
+
 import { motion } from "framer-motion";
 import type { Route } from "./+types/home";
 import { useState, type ChangeEvent } from "react";
@@ -344,58 +345,40 @@ function ResumePreview({
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/50 bg-white/15 text-sm font-black">
               {role.initials}
             </div>
-
-            <p className="mb-2 text-[8px] font-black tracking-widest text-white/90">
-              CONTACT
-            </p>
+            <p className="mb-2 text-[8px] font-black tracking-widest text-white/90">CONTACT</p>
             <div className="mb-2 h-1 rounded-full bg-white/60" />
             <div className="mb-2 h-1 w-4/5 rounded-full bg-white/35" />
             <div className="mb-2 h-1 w-3/4 rounded-full bg-white/35" />
-
-            <p className="mb-2 mt-6 text-[8px] font-black tracking-widest text-white/90">
-              SKILLS
-            </p>
+            <p className="mb-2 mt-6 text-[8px] font-black tracking-widest text-white/90">SKILLS</p>
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="mb-2">
                 <div className="mb-1 h-1 w-4/5 rounded-full bg-white/65" />
                 <div className="h-1 rounded-full bg-white/20">
-                  <div
-                    className="h-1 rounded-full bg-white/80"
-                    style={{ width: `${90 - i * 10}%` }}
-                  />
+                  <div className="h-1 rounded-full bg-white/80" style={{ width: `${90 - i * 10}%` }} />
                 </div>
               </div>
             ))}
-
-            <p className="mb-2 mt-6 text-[8px] font-black tracking-widest text-white/90">
-              EDUCATION
-            </p>
+            <p className="mb-2 mt-6 text-[8px] font-black tracking-widest text-white/90">EDUCATION</p>
             <div className="mb-2 h-1 rounded-full bg-white/60" />
             <div className="h-1 w-3/4 rounded-full bg-white/35" />
           </div>
 
           <div className="min-w-0 flex-1 p-4">
-            <h3 className="text-[13px] font-black leading-tight text-slate-900">
-              Alex Morgan
-            </h3>
+            <h3 className="text-[13px] font-black leading-tight text-slate-900">Alex Morgan</h3>
             <p className={`mt-1 text-[8px] font-bold ${theme.accent}`}>
               {role.name.toUpperCase()}
             </p>
             <div className={`mt-3 h-1 w-12 rounded-full ${theme.heading}`} />
-
             <p className={`mb-2 mt-4 text-[8px] font-black tracking-widest ${theme.accent}`}>
               PROFESSIONAL SUMMARY
             </p>
             <div className="mb-1 h-1 rounded-full bg-slate-200" />
             <div className="mb-1 h-1 rounded-full bg-slate-200" />
             <div className="h-1 w-4/5 rounded-full bg-slate-200" />
-
             <p className={`mb-2 mt-5 text-[8px] font-black tracking-widest ${theme.accent}`}>
               EXPERIENCE
             </p>
-            <p className="mb-2 text-[8px] font-bold text-slate-700">
-              Professional Experience
-            </p>
+            <p className="mb-2 text-[8px] font-bold text-slate-700">Professional Experience</p>
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="mb-2">
                 <div className="mb-1 h-1 rounded-full bg-slate-200" />
@@ -403,7 +386,6 @@ function ResumePreview({
                 <div className={`h-1 w-3/4 rounded-full ${theme.line}`} />
               </div>
             ))}
-
             <p className={`mb-2 mt-4 text-[8px] font-black tracking-widest ${theme.accent}`}>
               PROJECTS
             </p>
@@ -412,9 +394,264 @@ function ResumePreview({
           </div>
         </div>
       </div>
-
       <div className="absolute right-5 top-5 rounded-md bg-white px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-slate-600 shadow-md">
         {role.template}
+      </div>
+    </div>
+  );
+}
+
+/* ANIMATED OPEN RESUME FOR HAMMERCV WORKSPACE */
+
+const resumeSections = [
+  { name: "PROFILE", color: "bg-violet-500", width: "w-full" },
+  { name: "EXPERIENCE", color: "bg-blue-500", width: "w-11/12" },
+  { name: "EDUCATION", color: "bg-indigo-500", width: "w-4/5" },
+  { name: "SKILLS", color: "bg-cyan-500", width: "w-full" },
+];
+
+function AnimatedResumePage({
+  side,
+}: {
+  side: "left" | "right";
+}) {
+  const isLeft = side === "left";
+
+  const sections = isLeft
+    ? [
+        { name: "PROFILE", delay: 0.8 },
+        { name: "EXPERIENCE", delay: 1.2 },
+      ]
+    : [
+        { name: "EDUCATION", delay: 1.4 },
+        { name: "SKILLS", delay: 1.8 },
+      ];
+
+  return (
+    <motion.div
+      initial={{
+        opacity: 0,
+        rotateY: isLeft ? -38 : 38,
+        x: isLeft ? 22 : -22,
+      }}
+      animate={{ opacity: 1, rotateY: 0, x: 0 }}
+      transition={{
+        duration: 1.25,
+        delay: isLeft ? 0.15 : 0.35,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      style={{
+        transformOrigin: isLeft ? "right center" : "left center",
+        transformStyle: "preserve-3d",
+        backfaceVisibility: "hidden",
+      }}
+      className={`relative min-w-0 flex-1 overflow-hidden bg-white px-3 py-5 sm:px-5 sm:py-6 ${
+        isLeft ? "rounded-l-md" : "rounded-r-md"
+      }`}
+    >
+      {isLeft ? (
+        <>
+          {/* Resume identity */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.75, duration: 0.6 }}
+            className="flex items-center gap-2"
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-violet-500 to-indigo-700 text-[9px] font-black text-white shadow-md sm:h-10 sm:w-10 sm:text-xs">
+              AM
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="h-2 w-4/5 rounded-full bg-slate-800" />
+              <div className="mt-2 h-1 w-3/5 rounded-full bg-violet-400" />
+            </div>
+          </motion.div>
+        </>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9, duration: 0.6 }}
+          className="border-b border-slate-100 pb-3"
+        >
+          <div className="h-1.5 w-3/4 rounded-full bg-slate-700" />
+          <div className="mt-2 h-1 w-1/2 rounded-full bg-slate-300" />
+        </motion.div>
+      )}
+
+      {sections.map((section, index) => (
+        <motion.div
+          key={section.name}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: section.delay, duration: 0.65 }}
+          className="mt-6 sm:mt-7"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[7px] font-black tracking-[0.16em] text-violet-700 sm:text-[9px]">
+              {section.name}
+            </p>
+            <motion.span
+              animate={{ opacity: [0.3, 1, 0.3], scale: [0.9, 1.15, 0.9] }}
+              transition={{
+                duration: 2.5,
+                repeat: Infinity,
+                delay: index * 0.5,
+              }}
+              className="text-[9px] text-violet-400"
+            >
+              ✦
+            </motion.span>
+          </div>
+
+          {index === 0 && isLeft && (
+            <>
+              <div className="mt-3 h-1 rounded-full bg-slate-200" />
+              <div className="mt-1.5 h-1 rounded-full bg-slate-200" />
+              <div className="mt-1.5 h-1 w-4/5 rounded-full bg-slate-200" />
+            </>
+          )}
+
+          {index === 1 && isLeft && (
+            <>
+              {[0, 1].map((item) => (
+                <div key={item} className="mt-3 border-l-2 border-violet-200 pl-2">
+                  <div className="h-1.5 w-4/5 rounded-full bg-slate-700" />
+                  <div className="mt-2 h-1 w-1/2 rounded-full bg-violet-300" />
+                  <div className="mt-2 h-1 rounded-full bg-slate-200" />
+                  <div className="mt-1.5 h-1 w-4/5 rounded-full bg-slate-200" />
+                </div>
+              ))}
+            </>
+          )}
+
+          {index === 0 && !isLeft && (
+            <>
+              <div className="mt-3 h-1.5 w-4/5 rounded-full bg-slate-700" />
+              <div className="mt-2 h-1 w-2/3 rounded-full bg-indigo-300" />
+              <div className="mt-3 h-1 rounded-full bg-slate-200" />
+              <div className="mt-1.5 h-1 w-4/5 rounded-full bg-slate-200" />
+              <div className="mt-1.5 h-1 w-3/4 rounded-full bg-slate-200" />
+            </>
+          )}
+
+          {index === 1 && !isLeft && (
+            <>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {["React", "TypeScript", "UI/UX", "CSS", "Git"].map(
+                  (skill, skillIndex) => (
+                    <motion.span
+                      key={skill}
+                      initial={{ opacity: 0, scale: 0.65 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{
+                        delay: section.delay + skillIndex * 0.12,
+                      }}
+                      className="rounded-md border border-violet-100 bg-violet-50 px-1.5 py-1 text-[6px] font-bold text-violet-700 sm:text-[8px]"
+                    >
+                      {skill}
+                    </motion.span>
+                  )
+                )}
+              </div>
+              <div className="mt-4 space-y-2">
+                <div className="h-1 rounded-full bg-slate-200" />
+                <div className="h-1 w-4/5 rounded-full bg-slate-200" />
+              </div>
+            </>
+          )}
+        </motion.div>
+      ))}
+
+      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+        <div className="h-1 w-8 rounded-full bg-violet-200" />
+        <span className="text-[7px] font-semibold text-slate-300">
+          0{isLeft ? "1" : "2"}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
+function AnimatedOpenResume() {
+  return (
+    <div className="relative mt-4 overflow-hidden rounded-2xl border border-violet-100/80 bg-linear-to-br from-[#eeeaff] via-[#f8f6ff] to-[#e8f1ff] p-3 shadow-inner dark:border-white/10 dark:from-[#19162e] dark:via-[#151a30] dark:to-[#10243a] sm:p-5">
+      {/* Background decorative glow */}
+      <div className="pointer-events-none absolute -left-10 top-10 h-32 w-32 rounded-full bg-violet-300/30 blur-3xl" />
+      <div className="pointer-events-none absolute -right-10 bottom-0 h-32 w-32 rounded-full bg-blue-300/30 blur-3xl" />
+
+      {/* Floating sparkle */}
+      <motion.div
+        animate={{ y: [0, -9, 0], rotate: [0, 12, 0] }}
+        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/80 text-lg text-violet-600 shadow-lg backdrop-blur dark:border-white/10 dark:bg-slate-800"
+      >
+        ✦
+      </motion.div>
+
+      {/* Open book */}
+      <div className="relative mx-auto w-full max-w-110">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: [0, -4, 0] }}
+          transition={{
+            opacity: { duration: 0.8, delay: 0.2 },
+            y: { duration: 5, repeat: Infinity, ease: "easeInOut" },
+          }}
+          className="relative flex items-stretch justify-center"
+          style={{ perspective: 1200 }}
+        >
+          {/* Left page */}
+          <div className="relative flex min-w-0 flex-1 overflow-hidden rounded-l-md border border-slate-200/80 bg-white shadow-[-7px_8px_18px_rgba(45,35,100,0.12)]">
+            <AnimatedResumePage side="left" />
+          </div>
+
+          {/* Realistic center fold */}
+          <div className="relative z-10 w-0.75 shrink-0 bg-linear-to-r from-slate-300 via-white to-slate-300 shadow-[0_0_9px_rgba(30,30,70,0.2)]" />
+
+          {/* Right page */}
+          <div className="relative flex min-w-0 flex-1 overflow-hidden rounded-r-md border border-slate-200/80 bg-white shadow-[7px_8px_18px_rgba(45,35,100,0.12)]">
+            <AnimatedResumePage side="right" />
+          </div>
+        </motion.div>
+
+        {/* Floating editable indicator */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.7, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: [0, -4, 0] }}
+          transition={{
+            opacity: { delay: 2, duration: 0.5 },
+            scale: { delay: 2, duration: 0.5 },
+            y: { delay: 2.5, duration: 3, repeat: Infinity },
+          }}
+          className="absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-[8px] font-black tracking-wider text-emerald-600 shadow-lg dark:border-emerald-400/20 dark:bg-slate-800 dark:text-emerald-300"
+        >
+          <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          LIVE RESUME PREVIEW
+        </motion.div>
+      </div>
+
+      {/* Animated section labels */}
+      <div className="relative mt-8 grid grid-cols-4 gap-1.5">
+        {resumeSections.map((section, index) => (
+          <motion.div
+            key={section.name}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.3 + index * 0.2, duration: 0.5 }}
+            className="rounded-lg border border-white/80 bg-white/75 px-1 py-2 text-center shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5"
+          >
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ delay: 1.6 + index * 0.2, duration: 0.7 }}
+              className={`mx-auto mb-1.5 h-1 w-5 rounded-full ${section.color}`}
+            />
+            <span className="text-[7px] font-black tracking-wide text-slate-600 sm:text-[9px] dark:text-slate-300">
+              {section.name}
+            </span>
+          </motion.div>
+        ))}
       </div>
     </div>
   );
@@ -430,7 +667,10 @@ export default function Home() {
 
     if (!file) return;
 
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
       setFileError("Please select a PDF file to continue.");
       setQuickScanFile(null);
       return;
@@ -533,61 +773,74 @@ export default function Home() {
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-linear-to-br from-violet-600 to-indigo-700 p-4 text-white">
-                  <p className="text-[10px] font-bold tracking-wider text-white/70">RESUME BUILDER</p>
+                <motion.div
+                  whileHover={{ y: -4, scale: 1.02 }}
+                  transition={{ duration: 0.25 }}
+                  className="rounded-2xl bg-linear-to-br from-violet-600 to-indigo-700 p-4 text-white shadow-lg shadow-violet-500/15"
+                >
+                  <p className="text-[10px] font-bold tracking-wider text-white/70">
+                    RESUME BUILDER
+                  </p>
                   <div className="mt-4 text-3xl font-black">01</div>
                   <p className="mt-1 text-xs text-white/70">Create your profile</p>
-                </div>
-                <div className="rounded-2xl bg-linear-to-br from-cyan-500 to-blue-600 p-4 text-white">
-                  <p className="text-[10px] font-bold tracking-wider text-white/70">JOB DISCOVERY</p>
+                </motion.div>
+
+                <motion.div
+                  whileHover={{ y: -4, scale: 1.02 }}
+                  transition={{ duration: 0.25 }}
+                  className="rounded-2xl bg-linear-to-br from-cyan-500 to-blue-600 p-4 text-white shadow-lg shadow-blue-500/15"
+                >
+                  <p className="text-[10px] font-bold tracking-wider text-white/70">
+                    JOB DISCOVERY
+                  </p>
                   <div className="mt-4 text-3xl font-black">02</div>
                   <p className="mt-1 text-xs text-white/70">Explore opportunities</p>
-                </div>
+                </motion.div>
               </div>
 
+              {/* RESUME PREVIEW - ONLY THIS AREA HAS BEEN UPGRADED */}
               <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-800 dark:text-white">Resume preview</p>
-                    <p className="mt-1 text-[10px] text-slate-400">Your professional story, beautifully presented</p>
+                    <p className="text-xs font-bold text-slate-800 dark:text-white">
+                      Resume preview
+                    </p>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      Your professional story, beautifully presented
+                    </p>
                   </div>
                   <span className="rounded-lg bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
                     EDITABLE
                   </span>
                 </div>
 
-                <div className="mt-4 flex gap-3 rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900">
-                  <div className="w-1/3 rounded-lg bg-linear-to-b from-violet-100 to-blue-100 p-3 dark:from-violet-950 dark:to-blue-950">
-                    <div className="mx-auto h-10 w-10 rounded-full bg-white shadow-sm dark:bg-slate-700" />
-                    <div className="mt-3 h-1.5 rounded-full bg-violet-300" />
-                    <div className="mt-2 h-1 rounded-full bg-violet-200" />
-                    <div className="mt-1 h-1 w-4/5 rounded-full bg-violet-200" />
-                    <div className="mt-5 h-1.5 rounded-full bg-blue-300" />
-                    <div className="mt-2 h-1 rounded-full bg-blue-200" />
-                    <div className="mt-1 h-1 rounded-full bg-blue-200" />
-                  </div>
-                  <div className="flex-1 py-1">
-                    <div className="h-2 w-3/4 rounded-full bg-slate-700 dark:bg-white/80" />
-                    <div className="mt-2 h-1.5 w-1/2 rounded-full bg-slate-300 dark:bg-slate-600" />
-                    {["PROFILE", "EXPERIENCE", "EDUCATION", "SKILLS"].map((item) => (
-                      <div key={item} className="mt-3">
-                        <div className="mb-1 text-[8px] font-black tracking-widest text-violet-600 dark:text-violet-300">{item}</div>
-                        <div className="h-1 rounded-full bg-slate-200 dark:bg-slate-700" />
-                        <div className="mt-1 h-1 w-4/5 rounded-full bg-slate-200 dark:bg-slate-700" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <AnimatedOpenResume />
               </div>
 
               <div className="mt-4 grid grid-cols-3 gap-2">
-                {[["✦", "AI tools"], ["▤", "Templates"], ["⌕", "Job search"]].map(([icon, label]) => (
-                  <div key={label} className="rounded-xl border border-slate-100 bg-white px-2 py-3 text-center dark:border-white/10 dark:bg-white/4">
-                    <div className="text-lg text-violet-600 dark:text-violet-300">{icon}</div>
-                    <div className="mt-1 text-[10px] font-bold text-slate-600 dark:text-slate-300">{label}</div>
-                  </div>
+                {[
+                  ["✦", "AI tools"],
+                  ["▤", "Templates"],
+                  ["⌕", "Job search"],
+                ].map(([icon, label], index) => (
+                  <motion.div
+                    key={label}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 1.8 + index * 0.15 }}
+                    whileHover={{ y: -3 }}
+                    className="rounded-xl border border-slate-100 bg-white px-2 py-3 text-center shadow-sm dark:border-white/10 dark:bg-white/4"
+                  >
+                    <div className="text-lg text-violet-600 dark:text-violet-300">
+                      {icon}
+                    </div>
+                    <div className="mt-1 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                      {label}
+                    </div>
+                  </motion.div>
                 ))}
               </div>
+
               <p className="mt-3 text-center text-[10px] text-slate-400">
                 Illustrative workspace preview
               </p>
@@ -615,10 +868,10 @@ export default function Home() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             {[
-              { icon: "▤", title: "Resume readiness", value: "Build your resume", note: "Create and improve your CV", color: "violet" },
-              { icon: "⌕", title: "Job applications", value: "Explore jobs", note: "Discover relevant openings", color: "cyan" },
-              { icon: "✦", title: "AI assistance", value: "Improve your profile", note: "Get help with career documents", color: "pink" },
-              { icon: "◎", title: "Career planning", value: "Plan your next step", note: "Prepare for your next role", color: "emerald" },
+              { icon: "▤", title: "Resume readiness", value: "Build your resume", note: "Create and improve your CV" },
+              { icon: "⌕", title: "Job applications", value: "Explore jobs", note: "Discover relevant openings" },
+              { icon: "✦", title: "AI assistance", value: "Improve your profile", note: "Get help with career documents" },
+              { icon: "◎", title: "Career planning", value: "Plan your next step", note: "Prepare for your next role" },
             ].map((item) => (
               <div key={item.title} className="rounded-2xl border border-white bg-white/90 p-5 shadow-sm dark:border-white/10 dark:bg-white/4">
                 <div className="flex items-center justify-between">
@@ -645,7 +898,9 @@ export default function Home() {
               <div className="mb-4 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-black tracking-widest text-violet-100">
                 FREE RESUME SCAN
               </div>
-              <h2 className="text-2xl font-black sm:text-3xl">Give your resume a fresh start.</h2>
+              <h2 className="text-2xl font-black sm:text-3xl">
+                Give your resume a fresh start.
+              </h2>
               <p className="mt-3 max-w-lg text-sm leading-7 text-white/70">
                 Upload your PDF resume and get started with your resume analysis. Make your next application count.
               </p>
@@ -669,7 +924,9 @@ export default function Home() {
                   />
                 </label>
 
-                {fileError && <p className="mt-3 text-xs font-semibold text-pink-200">{fileError}</p>}
+                {fileError && (
+                  <p className="mt-3 text-xs font-semibold text-pink-200">{fileError}</p>
+                )}
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-xs text-white/65">Free plan includes 2 shared AI credits.</span>
@@ -701,21 +958,10 @@ export default function Home() {
                 <div className="text-4xl font-black text-violet-700 dark:text-violet-300">₹49</div>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Premium · 30 days</p>
               </div>
-              <Link to="/premium" className="
-  inline-flex items-center justify-center gap-2
-  rounded-xl
-  bg-linear-to-r from-violet-600 via-purple-600 to-pink-500
-  px-6 py-3
-  text-sm font-extrabold text-white
-  shadow-lg shadow-purple-500/25
-  transition-all duration-200
-  hover:-translate-y-1
-  hover:from-violet-700 hover:via-purple-700 hover:to-pink-600
-  hover:text-white
-  hover:shadow-xl hover:shadow-purple-500/35
-  focus-visible:outline-none
-  focus-visible:ring-4 focus-visible:ring-purple-400/30
-" >
+              <Link
+                to="/premium"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-violet-600 via-purple-600 to-pink-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-purple-500/25 transition-all duration-200 hover:-translate-y-1 hover:from-violet-700 hover:via-purple-700 hover:to-pink-600 hover:text-white hover:shadow-xl hover:shadow-purple-500/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-purple-400/30"
+              >
                 Unlock Premium →
               </Link>
             </div>
@@ -768,7 +1014,10 @@ export default function Home() {
         </div>
 
         <div className="mt-10 text-center">
-          <Link to="/make-resume" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-400 hover:text-violet-700 dark:border-white/10 dark:bg-white/5 dark:text-white">
+          <Link
+            to="/make-resume"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-violet-400 hover:text-violet-700 dark:border-white/10 dark:bg-white/5 dark:text-white"
+          >
             Explore Resume Builder <span>→</span>
           </Link>
         </div>
@@ -1016,9 +1265,9 @@ export default function Home() {
                 to={plan.href}
                 className={`mt-8 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-4 text-sm font-black transition duration-300 hover:-translate-y-1 ${
                   plan.style === "pro"
-                    ? "bg-linear-to-r from-amber-300 to-yellow-400 text-violet-950 shadow-lg shadow-black/20 hover:from-yellow-200 hover:to-amber-300"
+                    ? "bg-gradient-to-r from-amber-300 to-yellow-400 text-violet-950 shadow-lg shadow-black/20 hover:from-yellow-200 hover:to-amber-300"
                     : plan.style === "premium"
-                      ? "bg-linear-to-r from-violet-600 to-blue-600 text-white shadow-lg shadow-violet-500/20 hover:shadow-xl"
+                      ? "bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-lg shadow-violet-500/20 hover:shadow-xl"
                       : "border border-slate-200 bg-white text-slate-800 hover:border-violet-400 hover:text-violet-700 dark:border-white/10 dark:bg-white/5 dark:text-white"
                 }`}
               >
@@ -1035,8 +1284,8 @@ export default function Home() {
 
       {/* FINAL CTA - NO ADDITIONAL FOOTER */}
       <section className="w-full px-5 pb-20 sm:px-8 lg:px-12 xl:px-16">
-        <div className="relative w-full overflow-hidden rounded-[30px] bg-linear-to-r from-violet-700 via-indigo-700 to-blue-600 px-6 py-12 text-center text-white shadow-2xl shadow-violet-900/20 sm:px-12 sm:py-16">
-          <div className="absolute -left-20 -top-24 h-64 w-64 rounded-full border-35 border-white/5" />
+        <div className="relative w-full overflow-hidden rounded-[30px] bg-gradient-to-r from-violet-700 via-indigo-700 to-blue-600 px-6 py-12 text-center text-white shadow-2xl shadow-violet-900/20 sm:px-12 sm:py-16">
+          <div className="absolute -left-20 -top-24 h-64 w-64 rounded-full border-[35px] border-white/5" />
           <div className="absolute -bottom-32 -right-20 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
           <div className="relative">
             <div className="text-3xl">✦</div>
@@ -1047,20 +1296,16 @@ export default function Home() {
               Build your resume, explore opportunities and take the next step towards the career you want.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link to="/make-resume" className="    group inline-flex items-center justify-center gap-3
-    rounded-xl border border-violet-300/30
-    bg-linear-to-r from-violet-600 via-purple-600 to-fuchsia-600
-    px-7 py-4 text-sm font-extrabold text-white
-    shadow-lg shadow-purple-500/30
-    transition-all duration-300 ease-out
-    hover:-translate-y-1 hover:scale-[1.02]
-    hover:from-violet-700 hover:via-purple-700 hover:to-fuchsia-700
-    hover:shadow-xl hover:shadow-purple-500/40
-    focus-visible:outline-none
-    focus-visible:ring-4 focus-visible:ring-violet-400/40">
+              <Link
+                to="/make-resume"
+                className="group inline-flex items-center justify-center gap-3 rounded-xl border border-violet-300/30 bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-7 py-4 text-sm font-extrabold text-white shadow-lg shadow-purple-500/30 transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:from-violet-700 hover:via-purple-700 hover:to-fuchsia-700 hover:shadow-xl hover:shadow-purple-500/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-400/40"
+              >
                 Start Building Your Resume →
               </Link>
-              <Link to="/jobs" className="rounded-xl border border-white/30 bg-white/10 px-7 py-4 text-sm font-bold text-white transition hover:-translate-y-1 hover:bg-white/20">
+              <Link
+                to="/jobs"
+                className="rounded-xl border border-white/30 bg-white/10 px-7 py-4 text-sm font-bold text-white transition hover:-translate-y-1 hover:bg-white/20"
+              >
                 Find Opportunities
               </Link>
             </div>

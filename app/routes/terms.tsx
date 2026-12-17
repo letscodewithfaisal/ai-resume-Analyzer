@@ -17,24 +17,24 @@ const Terms = () => {
   const supportEmail = "tp17196@gmail.com";
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#090713] text-white">
+    <div className="min-h-screen w-full overflow-hidden bg-[#090713] text-white">
       <Navbar />
 
-      <main className="relative">
+      <main className="relative w-full">
         {/* Background effects */}
         <div className="pointer-events-none absolute -top-40 left-[5%] h-80 w-80 rounded-full bg-purple-600/15 blur-[120px]" />
         <div className="pointer-events-none absolute right-0 top-[35%] h-96 w-96 rounded-full bg-blue-600/10 blur-[130px]" />
 
         {/* Header */}
-        <section className="relative px-5 pb-12 pt-20 sm:px-8 sm:pt-28 lg:px-12">
-          <div className="mx-auto max-w-5xl">
+        <section className="relative w-full px-4 pb-12 pt-8 sm:px-6 sm:pt-10 lg:px-10 xl:px-14">
+          <div className="w-full">
             <Link
-              to="/legal"
-              className="inline-flex items-center gap-2 text-sm text-gray-400 transition-colors hover:text-purple-300"
-            >
-              <span>←</span>
-              Back to Legal Centre
-            </Link>
+  to="/legal"
+  className="mb-6 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-gray-300 transition-all duration-200 hover:border-purple-500/40 hover:bg-purple-500/10 hover:text-purple-300"
+>
+  <span>←</span>
+  Back to Legal Centre
+</Link>
 
             <div className="mt-9 inline-flex items-center gap-2 rounded-full border border-purple-500/25 bg-purple-500/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-purple-300">
               <span>📄</span>
@@ -48,7 +48,7 @@ const Terms = () => {
               </span>
             </h1>
 
-            <p className="mt-6 max-w-3xl text-sm leading-7 text-gray-400 sm:text-base sm:leading-8">
+            <p className="mt-6 w-full text-sm leading-7 text-gray-400 sm:text-base sm:leading-8">
               Please read these Terms & Conditions carefully before using
               HammerCV. They explain your rights, responsibilities, membership
               rules, payments, and the conditions under which our services
@@ -62,9 +62,10 @@ const Terms = () => {
         </section>
 
         {/* Terms content */}
-        <section className="relative px-5 pb-20 sm:px-8 lg:px-12">
-          <div className="mx-auto max-w-5xl space-y-7">
+        <section className="relative w-full px-4 pb-16 sm:px-6 sm:pb-20 lg:px-10 xl:px-14">
+          <div className="w-full space-y-7">
 
+            {/* 01 - About HammerCV */}
             <PolicySection number="01" title="About HammerCV">
               <p>
                 HammerCV is an AI-powered resume analysis and career workspace
@@ -87,6 +88,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 02 - Acceptance */}
             <PolicySection number="02" title="Acceptance of These Terms">
               <p>
                 By accessing or using HammerCV, you agree to comply with these
@@ -107,17 +109,33 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 03 - Accounts */}
             <PolicySection number="03" title="Eligibility and User Accounts">
               <p>
                 You must provide accurate information when creating and
                 maintaining your account.
               </p>
               <ul>
-                <li>You are responsible for maintaining the confidentiality of your login credentials.</li>
-                <li>You must not share your account in a way that violates these terms or compromises security.</li>
-                <li>You must promptly notify us if you suspect unauthorized access to your account.</li>
-                <li>You must not impersonate another person or provide misleading account information.</li>
-                <li>You are responsible for activity performed through your account, subject to applicable law.</li>
+                <li>
+                  You are responsible for maintaining the confidentiality of
+                  your login credentials.
+                </li>
+                <li>
+                  You must not share your account in a way that violates these
+                  terms or compromises security.
+                </li>
+                <li>
+                  You must promptly notify us if you suspect unauthorized
+                  access to your account.
+                </li>
+                <li>
+                  You must not impersonate another person or provide
+                  misleading account information.
+                </li>
+                <li>
+                  You are responsible for activity performed through your
+                  account, subject to applicable law.
+                </li>
               </ul>
               <p>
                 We may take reasonable action to protect accounts and the
@@ -125,6 +143,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 04 - Services */}
             <PolicySection number="04" title="Our Services">
               <p>Depending on availability, HammerCV may provide:</p>
               <ul>
@@ -146,13 +165,14 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 05 - Membership and pricing */}
             <PolicySection number="05" title="Membership Plans and Pricing">
               <p>
                 HammerCV may offer free and paid membership options. The
                 following describes the current paid plans:
               </p>
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="mt-5 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-purple-500/25 bg-purple-500/[0.07] p-5">
                   <p className="text-xs font-bold uppercase tracking-wider text-purple-300">
                     Premium Membership
@@ -204,6 +224,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 06 - Credits */}
             <PolicySection number="06" title="AI Credits and Usage">
               <p>
                 Certain HammerCV features use credits. Credits are used when
@@ -232,6 +253,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 07 - Expiry */}
             <PolicySection number="07" title="Membership Expiry and Credit Expiry">
               <p>
                 Premium and Pro memberships have a validity period of
@@ -255,6 +277,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 08 - Upgrade */}
             <PolicySection number="08" title="Premium-to-Pro Upgrade">
               <p>
                 When a user upgrades from Premium to Pro while the Premium
@@ -286,6 +309,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 09 - Payments */}
             <PolicySection number="09" title="Payments and Payment Confirmation">
               <p>
                 Paid memberships must be purchased through the payment
@@ -312,6 +336,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 10 - Refunds */}
             <PolicySection number="10" title="Refunds and Credit Restoration">
               <p>
                 Our general policy is not to provide voluntary monetary
@@ -347,6 +372,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 11 - Cancellation */}
             <PolicySection number="11" title="Cancellation and Account Deletion">
               <p>
                 You may stop using HammerCV at any time. You may also request
@@ -382,6 +408,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 12 - AI content */}
             <PolicySection number="12" title="AI-Generated Content and Accuracy">
               <p>
                 HammerCV uses AI services to assist with resume analysis,
@@ -419,6 +446,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 13 - User content */}
             <PolicySection number="13" title="User Content and Responsibilities">
               <p>
                 You retain responsibility for the documents, text, and
@@ -440,6 +468,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 14 - Intellectual property */}
             <PolicySection number="14" title="Intellectual Property">
               <p>
                 The HammerCV name, branding, website design, software,
@@ -464,6 +493,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 15 - Third-party services */}
             <PolicySection number="15" title="Third-Party Services">
               <p>
                 HammerCV may rely on external services and infrastructure,
@@ -482,6 +512,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 16 - Availability */}
             <PolicySection number="16" title="Availability and Changes to Services">
               <p>
                 We aim to keep HammerCV available and functioning reliably.
@@ -500,6 +531,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 17 - Suspension */}
             <PolicySection number="17" title="Suspension and Termination">
               <p>
                 We may restrict, suspend, or terminate access where reasonably
@@ -518,6 +550,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 18 - Liability */}
             <PolicySection number="18" title="Limitation of Liability">
               <p>
                 HammerCV is provided as a career-support platform. We do not
@@ -537,6 +570,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 19 - Privacy */}
             <PolicySection number="19" title="Privacy and Data Protection">
               <p>
                 Your use of HammerCV is also governed by our{" "}
@@ -557,6 +591,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 20 - Changes */}
             <PolicySection number="20" title="Changes to These Terms">
               <p>
                 We may revise these Terms & Conditions when our services,
@@ -574,6 +609,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 21 - Governing law */}
             <PolicySection number="21" title="Governing Law and Disputes">
               <p>
                 These Terms are intended to be governed by the laws of India,
@@ -591,6 +627,7 @@ const Terms = () => {
               </p>
             </PolicySection>
 
+            {/* 22 - Contact */}
             <PolicySection number="22" title="Contact and Grievances">
               <p>
                 If you have questions, concerns, or complaints about these
@@ -608,15 +645,15 @@ const Terms = () => {
                   Email:{" "}
                   <a
                     href={`mailto:${supportEmail}?subject=HammerCV%20Terms%20Enquiry`}
-                    className="font-medium text-purple-300 hover:text-purple-200"
+                    className="break-all font-medium text-purple-300 hover:text-purple-200"
                   >
                     {supportEmail}
                   </a>
                 </p>
-                <p className="mt-2 text-sm text-gray-400">
+                <p className="mt-2 wrap-break-words text-sm text-gray-400">
                   Address: [Insert actual business/contact address in India]
                 </p>
-                <p className="mt-2 text-sm text-gray-400">
+                <p className="mt-2 wrap-break-words text-sm text-gray-400">
                   Grievance contact: [Insert designated grievance contact details, where applicable]
                 </p>
               </div>
@@ -657,7 +694,7 @@ function PolicySection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-6 shadow-lg shadow-black/10 sm:p-8">
+    <section className="w-full min-w-0 rounded-2xl border border-white/10 bg-white/[0.035] p-5 shadow-lg shadow-black/10 sm:p-7 lg:p-8">
       <div className="mb-5 flex items-center gap-4">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-500/20 bg-purple-500/10 text-xs font-bold text-purple-300">
           {number}
@@ -668,7 +705,7 @@ function PolicySection({
         </h2>
       </div>
 
-      <div className="space-y-4 text-sm leading-7 text-gray-400 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-2 [&_strong]:text-gray-200">
+      <div className="space-y-4 wrap-break-words text-sm leading-7 text-gray-400 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-2 [&_strong]:text-gray-200">
         {children}
       </div>
     </section>

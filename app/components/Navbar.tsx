@@ -692,8 +692,9 @@ export default function Navbar() {
                       type="button"
                       onClick={() => {
                         setAccountOpen((previous) => !previous);
-                        setMenuOpen(false);
+                        setAuthError("");
                       }}
+                      aria-expanded={accountOpen}
                       className="
                         rounded-xl bg-linear-to-r
                         from-violet-600 to-purple-600

@@ -17,17 +17,17 @@ const Privacy = () => {
   const supportEmail = "tp17196@gmail.com";
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#090713] text-white">
+    <div className="min-h-screen w-full overflow-hidden bg-[#090713] text-white">
       <Navbar />
 
-      <main className="relative">
+      <main className="relative w-full">
         {/* Background effects */}
         <div className="pointer-events-none absolute -top-40 left-[5%] h-80 w-80 rounded-full bg-purple-600/15 blur-[120px]" />
         <div className="pointer-events-none absolute right-0 top-[35%] h-96 w-96 rounded-full bg-blue-600/10 blur-[130px]" />
 
         {/* Header */}
-        <section className="relative px-5 pb-12 pt-20 sm:px-8 sm:pt-28 lg:px-12">
-          <div className="mx-auto max-w-5xl">
+        <section className="relative w-full px-4 pb-12 pt-16 sm:px-6 sm:pt-20 lg:px-10 xl:px-14">
+          <div className="w-full">
             <Link
               to="/legal"
               className="inline-flex items-center gap-2 text-sm text-gray-400 transition-colors hover:text-purple-300"
@@ -48,7 +48,7 @@ const Privacy = () => {
               </span>
             </h1>
 
-            <p className="mt-6 max-w-3xl text-sm leading-7 text-gray-400 sm:text-base sm:leading-8">
+            <p className="mt-6 w-full text-sm leading-7 text-gray-400 sm:text-base sm:leading-8">
               Your privacy matters. This policy explains how HammerCV handles
               your personal information when you visit our website, create an
               account, upload a resume, or use our AI-powered career tools.
@@ -61,8 +61,8 @@ const Privacy = () => {
         </section>
 
         {/* Policy content */}
-        <section className="relative px-5 pb-20 sm:px-8 lg:px-12">
-          <div className="mx-auto max-w-5xl space-y-7">
+        <section className="relative w-full px-4 pb-16 sm:px-6 sm:pb-20 lg:px-10 xl:px-14">
+          <div className="w-full space-y-6 sm:space-y-7">
 
             {/* Introduction */}
             <PolicySection number="01" title="Introduction">
@@ -89,14 +89,18 @@ const Privacy = () => {
 
             {/* Information collected */}
             <PolicySection number="02" title="Information We Collect">
-              <h3 className="font-semibold text-white">A. Account information</h3>
+              <h3 className="font-semibold text-white">
+                A. Account information
+              </h3>
               <p>
                 When you register or use an account, we may collect information
                 such as your name, email address, authentication details, and
                 account identifiers.
               </p>
 
-              <h3 className="mt-5 font-semibold text-white">B. Resume and career information</h3>
+              <h3 className="mt-5 font-semibold text-white">
+                B. Resume and career information
+              </h3>
               <p>
                 When you use our career tools, you may provide information
                 contained in resumes, including your employment history,
@@ -109,7 +113,9 @@ const Privacy = () => {
                 when using our tools.
               </p>
 
-              <h3 className="mt-5 font-semibold text-white">C. Membership and payment information</h3>
+              <h3 className="mt-5 font-semibold text-white">
+                C. Membership and payment information
+              </h3>
               <p>
                 We may maintain records relating to your membership plan,
                 payment submissions, transaction references, credit balances,
@@ -122,7 +128,9 @@ const Privacy = () => {
                 provider, where applicable.
               </p>
 
-              <h3 className="mt-5 font-semibold text-white">D. Technical information</h3>
+              <h3 className="mt-5 font-semibold text-white">
+                D. Technical information
+              </h3>
               <p>
                 When you access HammerCV, technical information may be
                 processed, such as browser type, device information, IP
@@ -144,7 +152,10 @@ const Privacy = () => {
                 <li>Manage membership plans, credits, and payment records.</li>
                 <li>Respond to support requests and user enquiries.</li>
                 <li>Maintain platform functionality and improve reliability.</li>
-                <li>Detect fraud, misuse, security incidents, and unauthorized activity.</li>
+                <li>
+                  Detect fraud, misuse, security incidents, and unauthorized
+                  activity.
+                </li>
                 <li>Meet applicable legal and regulatory obligations.</li>
               </ul>
             </PolicySection>
@@ -303,9 +314,16 @@ const Privacy = () => {
               <p>When an account deletion request is completed, we intend to:</p>
               <ul>
                 <li>Delete the account's personal profile information.</li>
-                <li>Delete uploaded resume files and associated stored files.</li>
-                <li>Delete saved resume content and related improvements.</li>
-                <li>Delete saved cover letters and other associated personal content.</li>
+                <li>
+                  Delete uploaded resume files and associated stored files.
+                </li>
+                <li>
+                  Delete saved resume content and related improvements.
+                </li>
+                <li>
+                  Delete saved cover letters and other associated personal
+                  content.
+                </li>
                 <li>Delete the associated authentication account.</li>
               </ul>
               <p>
@@ -329,16 +347,24 @@ const Privacy = () => {
 
             {/* User rights */}
             <PolicySection number="10" title="Your Privacy Rights">
-              <p>
-                Subject to applicable law, you may have rights to:
-              </p>
+              <p>Subject to applicable law, you may have rights to:</p>
               <ul>
-                <li>Request information about personal data being processed.</li>
-                <li>Request correction or updating of inaccurate information.</li>
-                <li>Request deletion of personal information where applicable.</li>
-                <li>Withdraw consent where processing is based on consent.</li>
+                <li>
+                  Request information about personal data being processed.
+                </li>
+                <li>
+                  Request correction or updating of inaccurate information.
+                </li>
+                <li>
+                  Request deletion of personal information where applicable.
+                </li>
+                <li>
+                  Withdraw consent where processing is based on consent.
+                </li>
                 <li>Raise a grievance or privacy-related complaint.</li>
-                <li>Exercise any additional rights provided by applicable law.</li>
+                <li>
+                  Exercise any additional rights provided by applicable law.
+                </li>
               </ul>
               <p>
                 To submit a privacy request, contact us using the details
@@ -429,7 +455,7 @@ const Privacy = () => {
                   Email:{" "}
                   <a
                     href={`mailto:${supportEmail}?subject=HammerCV%20Privacy%20Enquiry`}
-                    className="font-medium text-purple-300 hover:text-purple-200"
+                    className="break-all font-medium text-purple-300 hover:text-purple-200"
                   >
                     {supportEmail}
                   </a>
@@ -450,7 +476,7 @@ const Privacy = () => {
             </PolicySection>
 
             {/* Back link */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
+            <div className="flex flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
               <Link
                 to="/legal"
                 className="text-sm font-semibold text-purple-300 transition-colors hover:text-purple-200"
@@ -484,17 +510,18 @@ function PolicySection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-6 shadow-lg shadow-black/10 sm:p-8">
+    <section className="w-full min-w-0 rounded-2xl border border-white/10 bg-white/[0.035] p-5 shadow-lg shadow-black/10 sm:p-7 lg:p-8">
       <div className="mb-5 flex items-center gap-4">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-500/20 bg-purple-500/10 text-xs font-bold text-purple-300">
           {number}
         </span>
+
         <h2 className="text-xl font-bold text-white sm:text-2xl">
           {title}
         </h2>
       </div>
 
-      <div className="space-y-4 text-sm leading-7 text-gray-400 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-2 [&_strong]:text-gray-200">
+      <div className="space-y-4 wrap-break-words text-sm leading-7 text-gray-400 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-2 [&_strong]:text-gray-200">
         {children}
       </div>
     </section>
