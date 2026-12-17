@@ -524,17 +524,21 @@ if (params.get("mode") === "reset") {
                   Confirm password
                 </label>
                 <div className="relative">
-                  <input
-                    className={`${inputClass} pr-20`}
-                    type={showConfirmPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Enter your password again"
-                    value={confirmPassword}
-                    onChange={(event) =>
-                      setConfirmPassword(event.target.value)
-                    }
-                    required
-                  />
+                
+<input
+  className={`${inputClass} pr-20`}
+  type={showConfirmPassword ? "text" : "password"}
+  autoComplete="new-password"
+  placeholder="Enter your password again"
+  value={confirmPassword}
+  onChange={(event) => setConfirmPassword(event.target.value)}
+  onPaste={(event) => event.stopPropagation()}
+  onCopy={(event) => event.stopPropagation()}
+  onCut={(event) => event.stopPropagation()}
+  onDrop={(event) => event.stopPropagation()}
+  required
+/>
+
                   <button
                     type="button"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-violet-700"
