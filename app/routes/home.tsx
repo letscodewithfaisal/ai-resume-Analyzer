@@ -1265,9 +1265,9 @@ export default function Home() {
                 to={plan.href}
                 className={`mt-8 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-4 text-sm font-black transition duration-300 hover:-translate-y-1 ${
                   plan.style === "pro"
-                    ? "bg-gradient-to-r from-amber-300 to-yellow-400 text-violet-950 shadow-lg shadow-black/20 hover:from-yellow-200 hover:to-amber-300"
+                    ? "bg-linear-to-r from-amber-300 to-yellow-400 text-violet-950 shadow-lg shadow-black/20 hover:from-yellow-200 hover:to-amber-300"
                     : plan.style === "premium"
-                      ? "bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-lg shadow-violet-500/20 hover:shadow-xl"
+                      ? "bg-linear-to-r from-violet-600 to-blue-600 text-white shadow-lg shadow-violet-500/20 hover:shadow-xl"
                       : "border border-slate-200 bg-white text-slate-800 hover:border-violet-400 hover:text-violet-700 dark:border-white/10 dark:bg-white/5 dark:text-white"
                 }`}
               >
@@ -1284,8 +1284,8 @@ export default function Home() {
 
       {/* FINAL CTA - NO ADDITIONAL FOOTER */}
       <section className="w-full px-5 pb-20 sm:px-8 lg:px-12 xl:px-16">
-        <div className="relative w-full overflow-hidden rounded-[30px] bg-gradient-to-r from-violet-700 via-indigo-700 to-blue-600 px-6 py-12 text-center text-white shadow-2xl shadow-violet-900/20 sm:px-12 sm:py-16">
-          <div className="absolute -left-20 -top-24 h-64 w-64 rounded-full border-[35px] border-white/5" />
+        <div className="relative w-full overflow-hidden rounded-[30px] bg-linear-to-r from-violet-700 via-indigo-700 to-blue-600 px-6 py-12 text-center text-white shadow-2xl shadow-violet-900/20 sm:px-12 sm:py-16">
+          <div className="absolute -left-20 -top-24 h-64 w-64 rounded-full border-35 border-white/5" />
           <div className="absolute -bottom-32 -right-20 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
           <div className="relative">
             <div className="text-3xl">✦</div>
@@ -1298,7 +1298,7 @@ export default function Home() {
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
                 to="/make-resume"
-                className="group inline-flex items-center justify-center gap-3 rounded-xl border border-violet-300/30 bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-7 py-4 text-sm font-extrabold text-white shadow-lg shadow-purple-500/30 transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:from-violet-700 hover:via-purple-700 hover:to-fuchsia-700 hover:shadow-xl hover:shadow-purple-500/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-400/40"
+                className="group inline-flex items-center justify-center gap-3 rounded-xl border border-violet-300/30 bg-linear-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-7 py-4 text-sm font-extrabold text-white shadow-lg shadow-purple-500/30 transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:from-violet-700 hover:via-purple-700 hover:to-fuchsia-700 hover:shadow-xl hover:shadow-purple-500/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-400/40"
               >
                 Start Building Your Resume →
               </Link>

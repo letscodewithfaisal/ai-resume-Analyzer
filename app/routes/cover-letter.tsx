@@ -454,12 +454,33 @@ export default function CoverLetter() {
           },
         });
 
-      if (functionError) {
-        console.error("Function invocation error:", functionError);
-        throw new Error(
-          "Unable to contact the cover letter generator. Check that the Edge Function is deployed.",
-        );
-      }
+    
+if (functionError) {
+  console.error("Function invocation error:", functionError);
+
+  let serverMessage = functionError.message || "Unknown server error";
+
+  const response = (
+    functionError as { context?: Response }
+  ).context;
+
+  if (response instanceof Response) {
+    try {
+      const responseBody = await response.clone().json();
+
+      console.error("Edge Function response body:", responseBody);
+
+      serverMessage =
+        responseBody?.message ||
+        responseBody?.error ||
+        serverMessage;
+    } catch (parseError) {
+      console.error("Could not parse function error response:", parseError);
+    }
+  }
+
+  throw new Error(`Cover letter generator: ${serverMessage}`);
+}
 
       if (!data?.success || !data?.content) {
         throw new Error(
