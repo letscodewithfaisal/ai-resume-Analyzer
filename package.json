@@ -18,6 +18,7 @@
     "docx": "^9.16.2",
     "framer-motion": "^15.0.2",
     "isbot": "^5.1.36",
+    "jspdf": "^4.2.1",
     "pdfjs-dist": "^6.5.438",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",

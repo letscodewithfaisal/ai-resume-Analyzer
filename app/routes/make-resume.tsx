@@ -189,8 +189,22 @@ export default function MakeResume() {
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showComingSoon, setShowComingSoon] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
   const downloadLock = useRef(false);
+  useEffect(() => {
+  const handleScroll = () => {
+    setShowBackToTop(window.scrollY > 400);
+  };
+
+  window.addEventListener("scroll", handleScroll, { passive: true });
+
+  handleScroll();
+
+  return () => {
+    window.removeEventListener("scroll", handleScroll);
+  };
+}, []);
 
   useEffect(() => {
     const resumeTemplate = getResumeTemplate(roleSlug);
@@ -1323,6 +1337,31 @@ export default function MakeResume() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Back to Top Button */}
+<AnimatePresence>
+  {showBackToTop && (
+    <motion.button
+      type="button"
+      initial={{ opacity: 0, y: 20, scale: 0.8 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 20, scale: 0.8 }}
+      whileHover={{ y: -4, scale: 1.08 }}
+      whileTap={{ scale: 0.92 }}
+      onClick={() =>
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth",
+        })
+      }
+      aria-label="Back to top"
+      title="Back to top"
+      className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-violet-600 to-blue-600 text-2xl font-bold text-white shadow-xl shadow-violet-600/30 ring-1 ring-white/20 transition hover:shadow-2xl hover:shadow-violet-600/40 sm:bottom-8 sm:right-8"
+    >
+      ↑
+    </motion.button>
+  )}
+</AnimatePresence>
 
       {/* Coming Soon Modal */}
       <AnimatePresence>

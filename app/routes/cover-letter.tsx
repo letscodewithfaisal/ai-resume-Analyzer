@@ -12,6 +12,7 @@ import {
   TextRun,
   HeadingLevel,
 } from "docx";
+import { jsPDF } from "jspdf";
 
 type ResumeRecord = {
   id: string;
@@ -83,6 +84,7 @@ function safeFileName(value: string) {
 
 export default function CoverLetter() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const [userId, setUserId] = useState("");
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
@@ -99,7 +101,10 @@ export default function CoverLetter() {
   const [credits, setCredits] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const [refreshingHistory, setRefreshingHistory] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [generationPopup, setGenerationPopup] = useState<"generating" | "success" | "failed" | null>(null);
+  const [generationMessage, setGenerationMessage] = useState("");
   const [uploadingResume, setUploadingResume] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [uploadedResumeName, setUploadedResumeName] = useState("");
@@ -374,22 +379,53 @@ export default function CoverLetter() {
     }
   };
 
-  const loadHistory = async () => {
-    if (!userId) return;
-
-    const { data, error: historyError } = await supabase
-      .from("cover_letters")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(10);
-
-    if (historyError) {
-      console.error("History refresh error:", historyError);
-      return;
+  const loadHistory = async (showSuccess = true) => {
+    if (showSuccess) {
+      setError("");
+      setSuccess("");
     }
 
-    setHistory((data ?? []) as CoverLetterRecord[]);
+    setRefreshingHistory(true);
+
+    try {
+      // Resolve the active session here instead of relying on possibly stale state.
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        throw new Error("Please sign in again to refresh your cover letter history.");
+      }
+
+      const { data, error: historyError } = await supabase
+        .from("cover_letters")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (historyError) throw historyError;
+
+      const updatedHistory = (data ?? []) as CoverLetterRecord[];
+      setHistory(updatedHistory);
+      setUserId(user.id);
+
+      if (activeHistoryId && !updatedHistory.some((item) => item.id === activeHistoryId)) {
+        setActiveHistoryId("");
+      }
+
+      if (showSuccess) {
+        setSuccess("Your cover letter history has been refreshed.");
+      }
+    } catch (err) {
+      console.error("History refresh error:", err);
+      if (showSuccess) {
+        setError(err instanceof Error ? err.message : "Unable to refresh cover letter history.");
+      }
+    } finally {
+      setRefreshingHistory(false);
+    }
   };
 
   const loadCredits = async () => {
@@ -436,6 +472,8 @@ export default function CoverLetter() {
     }
 
     setGenerating(true);
+    setGenerationPopup("generating");
+    setGenerationMessage("Reading the job requirements and preparing a tailored application.");
     setContent("");
     setActiveHistoryId("");
 
@@ -454,33 +492,12 @@ export default function CoverLetter() {
           },
         });
 
-    
-if (functionError) {
-  console.error("Function invocation error:", functionError);
-
-  let serverMessage = functionError.message || "Unknown server error";
-
-  const response = (
-    functionError as { context?: Response }
-  ).context;
-
-  if (response instanceof Response) {
-    try {
-      const responseBody = await response.clone().json();
-
-      console.error("Edge Function response body:", responseBody);
-
-      serverMessage =
-        responseBody?.message ||
-        responseBody?.error ||
-        serverMessage;
-    } catch (parseError) {
-      console.error("Could not parse function error response:", parseError);
-    }
-  }
-
-  throw new Error(`Cover letter generator: ${serverMessage}`);
-}
+      if (functionError) {
+        console.error("Function invocation error:", functionError);
+        throw new Error(
+          "Unable to contact the cover letter generator. Check that the Edge Function is deployed.",
+        );
+      }
 
       if (!data?.success || !data?.content) {
         throw new Error(
@@ -493,6 +510,8 @@ if (functionError) {
       setContent(data.content);
       setActiveHistoryId(data.coverLetterId ?? "");
       setSuccess("Your cover letter has been generated successfully.");
+      setGenerationPopup("success");
+      setGenerationMessage("Your cover letter is ready. You can now review, edit, copy, or download it.");
 
       if (typeof data.remaining === "number") {
         setCredits(data.remaining);
@@ -502,15 +521,16 @@ if (functionError) {
         );
       }
 
-      await loadHistory();
+      await loadHistory(false);
     } catch (err) {
       console.error("Cover letter generation error:", err);
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again.",
-      );
+      const failureMessage = err instanceof Error
+        ? err.message
+        : "Something went wrong. Please try again.";
+      setError(failureMessage);
+      setGenerationPopup("failed");
+      setGenerationMessage(failureMessage);
 
       await loadCredits();
     } finally {
@@ -519,19 +539,28 @@ if (functionError) {
   };
 
   const openHistory = (item: CoverLetterRecord) => {
+    if (!item.content?.trim()) {
+      setError("This saved cover letter has no content to display.");
+      return;
+    }
+
     setContent(item.content);
     setJobTitle(item.job_title || "");
     setCompanyName(item.company_name || "");
-
     setTone(
       (tones.some((itemTone) => itemTone.value === item.tone)
         ? item.tone
         : "professional") as Tone,
     );
-
     setActiveHistoryId(item.id);
+    setCopySuccess(false);
     setError("");
-    setSuccess("Previous cover letter loaded.");
+    setSuccess("Previous cover letter loaded. You can edit or download it below.");
+
+    // The history list is below the editor, so bring the preview into view.
+    window.requestAnimationFrame(() => {
+      previewRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   };
 
   const handleCopy = async () => {
@@ -620,6 +649,69 @@ if (functionError) {
     }
   };
 
+  const handleDownloadPdf = () => {
+    if (!content.trim()) return;
+
+    try {
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 18;
+      const usableWidth = pageWidth - margin * 2;
+      const lineHeight = 6.2;
+      let y = margin;
+
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(17);
+      pdf.setTextColor(91, 33, 182);
+      pdf.text("Cover Letter", margin, y);
+      y += 9;
+
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(10);
+      pdf.setTextColor(100, 100, 100);
+      const heading = [jobTitle.trim(), companyName.trim()].filter(Boolean).join(" | ");
+      if (heading) {
+        const headingLines = pdf.splitTextToSize(heading, usableWidth);
+        pdf.text(headingLines, margin, y);
+        y += headingLines.length * 5 + 5;
+      } else {
+        y += 2;
+      }
+
+      pdf.setDrawColor(220, 220, 230);
+      pdf.line(margin, y, pageWidth - margin, y);
+      y += 9;
+
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(10.5);
+      pdf.setTextColor(35, 35, 45);
+
+      const paragraphs = content.replace(/\r/g, "").split(/\n/);
+      for (const paragraph of paragraphs) {
+        if (!paragraph.trim()) {
+          y += 3;
+          continue;
+        }
+        const lines = pdf.splitTextToSize(paragraph, usableWidth);
+        for (const line of lines) {
+          if (y + lineHeight > pageHeight - margin) {
+            pdf.addPage();
+            y = margin;
+          }
+          pdf.text(line, margin, y);
+          y += lineHeight;
+        }
+        y += 2;
+      }
+
+      pdf.save(`${safeFileName(jobTitle)}.pdf`);
+    } catch (err) {
+      console.error("PDF download error:", err);
+      setError("Unable to create the PDF file. Please try Print and choose Save as PDF.");
+    }
+  };
+
   const handlePrint = () => {
     if (!content) return;
     window.print();
@@ -684,6 +776,20 @@ if (functionError) {
           to { transform: rotate(360deg) translateX(12px) rotate(-360deg); }
         }
 
+        @keyframes cl-modal-in {
+          from { opacity: 0; transform: translateY(18px) scale(.96); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes cl-spin { to { transform: rotate(360deg); } }
+        @keyframes cl-success-pop {
+          0% { transform: scale(.45); opacity: 0; }
+          70% { transform: scale(1.12); opacity: 1; }
+          100% { transform: scale(1); }
+        }
+        .cl-modal-in { animation: cl-modal-in .28s cubic-bezier(.2,.8,.2,1) both; }
+        .cl-modal-spinner { animation: cl-spin 1s linear infinite; }
+        .cl-success-pop { animation: cl-success-pop .45s cubic-bezier(.2,.8,.2,1) both; }
+
         .cl-float { animation: cl-float 5s ease-in-out infinite; }
         .cl-float-small { animation: cl-float-small 4s ease-in-out infinite; }
         .cl-pulse { animation: cl-pulse 4s ease-in-out infinite; }
@@ -737,7 +843,10 @@ if (functionError) {
           .cl-float-small,
           .cl-pulse,
           .cl-orbit,
-          .cl-shimmer {
+          .cl-shimmer,
+          .cl-modal-in,
+          .cl-modal-spinner,
+          .cl-success-pop {
             animation: none !important;
           }
         }
@@ -1113,7 +1222,7 @@ if (functionError) {
                       <label className="text-sm font-bold text-slate-700 dark:text-slate-200">
                         Job description <span className="text-red-500">*</span>
                       </label>
-                      <span className="text-[11px] text-slate-400">{jobDescription.length}/20,000</span>
+                      <span className="text-[11px] text-slate-400">{jobDescription.length.toLocaleString()}/20,000</span>
                     </div>
 
                     <textarea
@@ -1206,7 +1315,7 @@ if (functionError) {
             </div>
 
             {/* PREVIEW PANEL */}
-            <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_15px_50px_-30px_rgba(15,23,42,.25)] dark:border-white/10 dark:bg-[#141421]">
+            <div ref={previewRef} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_15px_50px_-30px_rgba(15,23,42,.25)] dark:border-white/10 dark:bg-[#141421] scroll-mt-8">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 dark:border-white/10 sm:px-7">
                 <div className="flex items-center gap-2">
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-400/10 dark:text-fuchsia-300">▤</div>
@@ -1273,8 +1382,12 @@ if (functionError) {
                   ↓ DOCX
                 </button>
 
-                <button type="button" disabled={!content} onClick={handlePrint} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-violet-300 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">
-                  ↗ PDF / Print
+                <button type="button" disabled={!content} onClick={handleDownloadPdf} className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-bold text-violet-700 transition duration-200 hover:-translate-y-0.5 hover:border-violet-400 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-200 dark:hover:bg-violet-400/20">
+                  ↓ PDF
+                </button>
+
+                <button type="button" disabled={!content} onClick={handlePrint} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 transition duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">
+                  ↗ Print
                 </button>
 
                 <button type="button" disabled={!content} onClick={handleDownloadText} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-violet-300 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">
@@ -1301,9 +1414,11 @@ if (functionError) {
             <button
               type="button"
               onClick={() => void loadHistory()}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:border-violet-300 hover:text-violet-600 dark:border-white/10 dark:bg-[#141421] dark:text-slate-300"
+              disabled={refreshingHistory || loading}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 transition duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:text-violet-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-[#141421] dark:text-slate-300"
             >
-              ↻ Refresh history
+              <span className={refreshingHistory ? "animate-spin" : ""}>↻</span>
+              {refreshingHistory ? "Refreshing..." : "Refresh history"}
             </button>
           </div>
 
@@ -1360,6 +1475,82 @@ if (functionError) {
           </div>
         </div>
       </main>
+
+      {/* CENTERED GENERATION STATUS POPUP */}
+      {generationPopup && (
+        <div
+          className="no-print fixed inset-0 z-100 flex items-center justify-center bg-slate-950/65 px-4 py-6 backdrop-blur-md"
+          role="presentation"
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="generation-popup-title"
+            aria-describedby="generation-popup-description"
+            className="cl-modal-in relative w-full max-w-md overflow-hidden rounded-[30px] border border-white/60 bg-white p-7 text-center shadow-[0_30px_100px_-25px_rgba(0,0,0,.55)] dark:border-white/10 dark:bg-[#171525] sm:p-9"
+          >
+            <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-fuchsia-400/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-16 h-48 w-48 rounded-full bg-violet-500/20 blur-3xl" />
+
+            <div className="relative">
+              {generationPopup === "generating" && (
+                <>
+                  <div className="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center">
+                    <div className="absolute inset-0 rounded-full border-4 border-violet-100 dark:border-violet-400/10" />
+                    <div className="cl-modal-spinner absolute inset-0 rounded-full border-4 border-transparent border-t-violet-600 border-r-fuchsia-500" />
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-violet-600 to-fuchsia-600 text-3xl text-white shadow-xl shadow-violet-500/30">✦</div>
+                    <span className="absolute -right-1 top-1 h-4 w-4 rounded-full border-2 border-white bg-fuchsia-500 dark:border-[#171525]" />
+                  </div>
+                  <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.18em] text-violet-700 dark:bg-violet-400/10 dark:text-violet-300">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-500" /> AI in progress
+                  </div>
+                  <h2 id="generation-popup-title" className="mt-2 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Crafting your cover letter</h2>
+                  <p id="generation-popup-description" className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
+                    {selectedResume ? "We're matching your resume with the role and its requirements." : "We're analyzing the role and writing a tailored application for you."}
+                  </p>
+                  <div className="mx-auto mt-7 max-w-xs">
+                    <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span>Generating your document</span><span className="text-violet-600 dark:text-violet-300">Please wait</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                      <div className="h-full w-2/5 animate-pulse rounded-full bg-linear-to-r from-violet-600 via-purple-500 to-fuchsia-500" />
+                    </div>
+                  </div>
+                  <p className="mt-5 text-[11px] text-slate-400">{generationMessage}</p>
+                  <p className="mt-2 text-[10px] font-medium text-slate-400">Please keep this window open while HammerCV works.</p>
+                </>
+              )}
+
+              {generationPopup === "success" && (
+                <>
+                  <div className="cl-success-pop mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-[30px] bg-emerald-100 text-5xl text-emerald-600 shadow-lg shadow-emerald-500/10 dark:bg-emerald-400/10 dark:text-emerald-300">✓</div>
+                  <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.18em] text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">Generation complete</div>
+                  <h2 id="generation-popup-title" className="mt-2 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Your cover letter is ready!</h2>
+                  <p id="generation-popup-description" className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">{generationMessage}</p>
+                  <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                    <button type="button" onClick={() => { setGenerationPopup(null); window.requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="rounded-xl bg-linear-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl">View my cover letter →</button>
+                    <button type="button" onClick={() => setGenerationPopup(null)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">Close</button>
+                  </div>
+                </>
+              )}
+
+              {generationPopup === "failed" && (
+                <>
+                  <div className="cl-success-pop mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-[30px] bg-rose-100 text-5xl text-rose-600 shadow-lg shadow-rose-500/10 dark:bg-rose-400/10 dark:text-rose-300">!</div>
+                  <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.18em] text-rose-700 dark:bg-rose-400/10 dark:text-rose-300">Generation failed</div>
+                  <h2 id="generation-popup-title" className="mt-2 text-2xl font-black tracking-tight text-slate-900 dark:text-white">We couldn't create your letter</h2>
+                  <p id="generation-popup-description" className="mx-auto mt-3 max-w-sm wrap-break-words text-sm leading-6 text-slate-500 dark:text-slate-400">{generationMessage || "Something went wrong. Please try again."}</p>
+                  <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                    <button type="button" onClick={() => { setGenerationPopup(null); void handleGenerate(); }} disabled={generating} className="rounded-xl bg-linear-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition duration-200 hover:-translate-y-0.5 disabled:opacity-50">↻ Try again</button>
+                    <button type="button" onClick={() => setGenerationPopup(null)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">Close</button>
+                  </div>
+                  <p className="mt-4 text-[10px] text-slate-400">Your available credits are refreshed after a failed attempt.</p>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

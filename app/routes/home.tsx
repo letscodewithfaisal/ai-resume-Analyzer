@@ -1,7 +1,7 @@
 
 import { motion } from "framer-motion";
 import type { Route } from "./+types/home";
-import { useState, type ChangeEvent } from "react";
+import { useState, useEffect, type ChangeEvent } from "react";
 import Navbar from "~/components/Navbar";
 import { Link, useNavigate } from "react-router";
 
@@ -659,6 +659,23 @@ function AnimatedOpenResume() {
 
 export default function Home() {
   const navigate = useNavigate();
+
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowBackToTop(window.scrollY > 300);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    handleScroll();
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
   const [quickScanFile, setQuickScanFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
 
@@ -696,7 +713,7 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen w-full overflow-hidden bg-[#f8f9ff] text-slate-900 transition-colors duration-300 dark:bg-[#080b18] dark:text-white">
+    <main className="relative min-h-screen w-full overflow-x-clip ... bg-[#f8f9ff] text-slate-900 transition-colors duration-300 dark:bg-[#080b18] dark:text-white">
       {/* NAVBAR */}
       <div className="relative z-30 w-full px-3 pt-3 sm:px-5 sm:pt-4 lg:px-7">
         <Navbar />
@@ -1311,7 +1328,57 @@ export default function Home() {
             </div>
           </div>
         </div>
+  
       </section>
+
+      {/* FLOATING BACK TO TOP BUTTON */}
+      <button
+        type="button"
+        onClick={() =>
+          window.scrollTo({
+            top: 0,
+            behavior: "smooth",
+          })
+        }
+        aria-label="Back to top"
+        aria-hidden={!showBackToTop}
+        tabIndex={showBackToTop ? 0 : -1}
+        className={`
+          fixed bottom-6 right-6 z-100
+          flex items-center gap-2
+          rounded-full
+          border border-white/20
+          bg-linear-to-r from-violet-600 to-fuchsia-600
+          px-5 py-3.5
+          text-sm font-bold text-white
+          shadow-xl shadow-violet-900/30
+          transition-all duration-300 ease-out
+          hover:-translate-y-1 hover:scale-105
+          hover:shadow-2xl hover:shadow-violet-500/40
+          focus-visible:outline-none focus-visible:ring-4
+          focus-visible:ring-violet-400/50
+          ${
+            showBackToTop
+              ? "translate-y-0 opacity-100 pointer-events-auto"
+              : "translate-y-5 opacity-0 pointer-events-none"
+          }
+        `}
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+        Back to Top
+      </button>
     </main>
   );
 }

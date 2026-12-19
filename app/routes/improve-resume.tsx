@@ -204,10 +204,16 @@ export default function ImproveResume() {
     premium.premium_expires_at !== null &&
     new Date(premium.premium_expires_at).getTime() > Date.now();
 
-  const selectedResumeTitle =
-    selectedResumeRecord?.job_title ||
-    selectedResumeRecord?.company_name ||
-    "Selected resume";
+const selectedResumeTitle =
+  selectedResumeRecord?.job_title ||
+  selectedResumeRecord?.company_name ||
+  "Selected resume";
+
+const selectedResumeDisplayName =
+  selectedResumeRecord?.company_name === "Resume Improvement" &&
+  selectedResumeTitle !== "Selected resume"
+    ? `${selectedResumeTitle.replace(/\.pdf$/i, "")}.pdf`
+    : selectedResumeTitle;
 
   const creditBalance = premium?.premium_credits_remaining ?? 0;
 
@@ -623,24 +629,49 @@ export default function ImproveResume() {
     }
   }
 
-  function useHistoryResume(item: ResumeImprovement) {
-    setSelectedResume(item.resume_id);
-    setActiveImprovementType(item.improvement_type);
+function useHistoryResume(item: ResumeImprovement) {
+  // Make sure the resume associated with this history entry still exists.
+  const resumeExists = resumes.some(
+    (resume) => resume.id === item.resume_id
+  );
 
+  if (!resumeExists) {
+    setError(
+      "The resume associated with this improvement could not be found. It may have been deleted."
+    );
+    return;
+  }
+
+  // Restore the resume and previous improvement type.
+  setSelectedResume(item.resume_id);
+  setActiveImprovementType(item.improvement_type);
+
+  // Restore the exact section selection for section-wise improvements.
+  if (item.improvement_type === "section") {
     const validSections = (item.selected_sections ?? []).filter(
       (key): key is SectionKey =>
         SECTIONS.some((section) => section.key === key)
     );
 
-    if (validSections.length > 0) {
-      setSelectedSections(validSections);
-    }
-
-    setResult(null);
-    setError("");
-    setShowResumeModal(false);
-    setModalView("choices");
+    setSelectedSections(validSections);
   }
+
+  // Clear previous results and close any open resume-selection modal.
+  setResult(null);
+  setError("");
+  setShowResumeModal(false);
+  setModalView("choices");
+
+  // Guide the user back to the improvement options.
+  window.setTimeout(() => {
+    document
+      .getElementById("improvement-options")
+      ?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+  }, 150);
+}
 
   function getDocumentSections() {
     if (!result?.sections) return [];
@@ -1020,51 +1051,13 @@ export default function ImproveResume() {
             </div>
           ) : (
             <>
-              {/* Selected resume */}
-              <motion.section
-                initial="hidden"
-                animate="visible"
-                variants={fadeUp}
-                className={`${cardClass} mb-9 p-5 sm:p-6`}
-              >
-                <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-                  <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-blue-100 text-2xl text-violet-700 dark:from-violet-500/20 dark:to-blue-500/20 dark:text-violet-300">
-                      📄
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600 dark:text-violet-400">
-                        Selected resume
-                      </p>
-
-                      <p className="mt-1 truncate text-lg font-bold">
-                        {selectedResumeRecord
-                          ? selectedResumeTitle
-                          : "No resume selected"}
-                      </p>
-
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {selectedResumeRecord
-                          ? `Uploaded ${formatDate(selectedResumeRecord.created_at)}`
-                          : "Choose a PDF from your computer or Resume History."}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => openResumeModal("section")}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-5 py-3 text-sm font-bold text-violet-700 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:bg-violet-100 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
-                  >
-                    {selectedResumeRecord ? "Change Resume" : "Choose Resume"}
-                    <span>→</span>
-                  </button>
-                </div>
-              </motion.section>
+            
 
               {/* Improvement heading */}
-              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+<div
+  id="improvement-options"
+  className="mb-5 scroll-mt-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
+>
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">
                     Choose your improvement
@@ -1287,31 +1280,50 @@ export default function ImproveResume() {
                 </motion.section>
               </motion.div>
 
-              {/* Credit information */}
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035] sm:flex-row sm:items-center sm:justify-between"
+              {/* Selected resume */}
+              <motion.section
+                initial="hidden"
+                animate="visible"
+                variants={fadeUp}
+                className={`${cardClass} mb-9 p-5 sm:p-6`}
               >
-                <span className="text-sm text-slate-600 dark:text-slate-300">
-                  Available Premium credits:{" "}
-                  <strong className="font-black text-slate-900 dark:text-white">
-                    {creditBalance}
-                  </strong>
-                </span>
+                <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-blue-100 text-2xl text-violet-700 dark:from-violet-500/20 dark:to-blue-500/20 dark:text-violet-300">
+                      📄
+                    </div>
 
-                {!premiumActive ? (
-                  <span className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
-                    <span>⚠</span>
-                    Active Premium subscription required
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <span>✓</span>
-                    Premium subscription active
-                  </span>
-                )}
-              </motion.div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600 dark:text-violet-400">
+                        Selected resume
+                      </p>
+
+                      <p className="mt-1 truncate text-lg font-bold">
+                        {selectedResumeRecord
+                          ? selectedResumeDisplayName
+                          : "No resume selected"}
+                      </p>
+
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {selectedResumeRecord
+                          ? `Uploaded ${formatDate(selectedResumeRecord.created_at)}`
+                          : "Choose a PDF from your computer or Resume History."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openResumeModal("section")}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-5 py-3 text-sm font-bold text-violet-700 transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:bg-violet-100 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
+                  >
+                    {selectedResumeRecord ? "Change Resume" : "Choose Resume"}
+                    <span>→</span>
+                  </button>
+                </div>
+              </motion.section>
+              
+            
 
               {/* Improvement history */}
               <motion.section
@@ -1331,6 +1343,7 @@ export default function ImproveResume() {
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       Revisit your completed AI resume improvements.
                     </p>
+                    
                   </div>
 
                   <span className="w-fit rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-bold text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300">
@@ -1422,6 +1435,32 @@ export default function ImproveResume() {
                 )}
               </motion.section>
 
+  {/* Credit information */}
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035] sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span className="text-sm text-slate-600 dark:text-slate-300">
+                  Available Premium credits:{" "}
+                  <strong className="font-black text-slate-900 dark:text-white">
+                    {creditBalance}
+                  </strong>
+                </span>
+
+                {!premiumActive ? (
+                  <span className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
+                    <span>⚠</span>
+                    Active Premium subscription required
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    <span>✓</span>
+                    Premium subscription active
+                  </span>
+                )}
+              </motion.div>
+              
               {/* Improvement results */}
               {result?.sections && (
                 <motion.section

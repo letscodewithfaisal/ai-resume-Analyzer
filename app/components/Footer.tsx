@@ -348,17 +348,7 @@ const Footer = () => {
           </div>
 
           {/* Back to Top */}
-          <button
-            type="button"
-            onClick={scrollToTop}
-            aria-label="Scroll back to top"
-            className="group inline-flex items-center gap-3 self-start rounded-xl border border-purple-500/30 bg-linear-to-r from-purple-500/10 to-blue-500/10 px-5 py-3 text-sm font-semibold text-purple-300 shadow-lg shadow-purple-950/10 transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/60 hover:from-purple-500/20 hover:to-blue-500/20 hover:text-white hover:shadow-purple-500/10 sm:self-auto"
-          >
-            <span>Back to Top</span>
-            <span className="text-lg transition-transform duration-300 group-hover:-translate-y-1">
-              ↑
-            </span>
-          </button>
+          
 
         </div>
       </div>
