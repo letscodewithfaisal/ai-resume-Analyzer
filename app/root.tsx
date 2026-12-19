@@ -36,11 +36,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   {/* Google Search Console Verification */}
   <meta
     name="google-site-verification"
-    content="YOUR_GOOGLE_VERIFICATION_CODE"
+    content="r0A2z_KhbWwTdYYpd5WVQlSB5FFakF6k0n0UNRVshhk"
   />
 
   <Meta />
   <Links />
+
+
+
 
         {/* Initialize saved theme before the page renders */}
         <script
