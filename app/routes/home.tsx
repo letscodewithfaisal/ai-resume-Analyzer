@@ -5,13 +5,50 @@ import { useState, useEffect, type ChangeEvent } from "react";
 import Navbar from "~/components/Navbar";
 import { Link, useNavigate } from "react-router";
 
+
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "HammerCV | Your AI Career Workspace" },
+    {
+      title: "Free AI Resume Builder & ATS Resume Checker | HammerCV",
+    },
     {
       name: "description",
       content:
-        "Build a stronger career with AI resume tools, ATS-friendly templates, job discovery and career planning.",
+        "Build a professional resume, check ATS compatibility, improve your CV with AI, explore job opportunities and create tailored cover letters with HammerCV.",
+    },
+    {
+      property: "og:type",
+      content: "website",
+    },
+    {
+      property: "og:site_name",
+      content: "HammerCV",
+    },
+    {
+      property: "og:title",
+      content: "Free AI Resume Builder & ATS Resume Checker | HammerCV",
+    },
+    {
+      property: "og:description",
+      content:
+        "Create professional resumes, improve your CV with AI and prepare stronger job applications using HammerCV.",
+    },
+    {
+      property: "og:url",
+      content: "https://hammercv.vercel.app/",
+    },
+    {
+      name: "twitter:card",
+      content: "summary",
+    },
+    {
+      name: "twitter:title",
+      content: "Free AI Resume Builder | HammerCV",
+    },
+    {
+      name: "twitter:description",
+      content:
+        "Build resumes, check ATS compatibility and improve your career documents with HammerCV.",
     },
   ];
 }
@@ -734,12 +771,14 @@ export default function Home() {
               YOUR AI-POWERED CAREER WORKSPACE
             </div>
 
-            <h1 className="text-4xl font-black leading-[1.12] tracking-[-0.045em] sm:text-5xl md:text-6xl xl:text-[72px]">
-              Your next career move
-              <span className="block bg-linear-to-r from-violet-600 via-blue-600 to-cyan-500 bg-clip-text text-transparent">
-                starts here.
-              </span>
-            </h1>
+            
+<h1 className="text-4xl font-black leading-[1.12] tracking-[-0.045em] sm:text-5xl md:text-6xl xl:text-[72px]">
+  Build a Stronger Resume
+  <span className="block bg-linear-to-r from-violet-600 via-blue-600 to-cyan-500 bg-clip-text text-transparent">
+    and Move Your Career Forward.
+  </span>
+</h1>
+
 
             <p className="mt-6 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg dark:text-slate-400">
               Build a standout resume, improve your ATS score, discover

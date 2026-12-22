@@ -13,6 +13,7 @@ import Footer from "~/components/Footer";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
+  
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -24,7 +25,50 @@ export const links: Route.LinksFunction = () => [
     href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
   },
 ];
-
+export const meta: Route.MetaFunction = () => [
+  {
+    title: "HammerCV | AI Resume Builder & Career Workspace",
+  },
+  {
+    name: "description",
+    content:
+      "Build professional resumes, check ATS compatibility, improve your CV with AI, and generate tailored cover letters with HammerCV.",
+  },
+  {
+    property: "og:type",
+    content: "website",
+  },
+  {
+    property: "og:site_name",
+    content: "HammerCV",
+  },
+  {
+    property: "og:title",
+    content: "HammerCV | AI Resume Builder & Career Workspace",
+  },
+  {
+    property: "og:description",
+    content:
+      "Build better resumes, improve your CV with AI, and prepare stronger job applications with HammerCV.",
+  },
+  {
+    property: "og:url",
+    content: "https://hammercv.vercel.app/",
+  },
+  {
+    name: "twitter:card",
+    content: "summary",
+  },
+  {
+    name: "twitter:title",
+    content: "HammerCV | AI Resume Builder",
+  },
+  {
+    name: "twitter:description",
+    content:
+      "Your AI-powered career workspace for resume building, ATS analysis, and cover letters.",
+  },
+];
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
