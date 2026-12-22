@@ -43,15 +43,50 @@ type ScalarField =
 
 type ResumeSection = "education" | "experience" | "projects";
 
+
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Free Resume Builder | HammerCV" },
+    {
+      title: "Free Online Resume Builder | Create a Professional CV | HammerCV",
+    },
     {
       name: "description",
-      content: "Create a professional resume for free with HammerCV.",
+      content:
+        "Create a professional, ATS-friendly resume with HammerCV's free online resume builder. Customize resume sections, choose professional templates, preview your CV live, and download it as a PDF.",
+    },
+    {
+      property: "og:type",
+      content: "website",
+    },
+    {
+      property: "og:title",
+      content: "Free Online Resume Builder | HammerCV",
+    },
+    {
+      property: "og:description",
+      content:
+        "Build a professional resume with customizable sections, modern templates, live preview, and PDF download.",
+    },
+    {
+      property: "og:url",
+      content: "https://hammercv.vercel.app/make-resume",
+    },
+    {
+      name: "twitter:card",
+      content: "summary",
+    },
+    {
+      name: "twitter:title",
+      content: "Free Online Resume Builder | HammerCV",
+    },
+    {
+      name: "twitter:description",
+      content:
+        "Create and customize your professional resume with HammerCV's online resume builder.",
     },
   ];
 }
+
 
 const initialData: ResumeData = {
   name: "Your Name",

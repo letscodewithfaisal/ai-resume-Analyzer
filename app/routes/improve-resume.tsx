@@ -1,4 +1,49 @@
 
+import type { Route } from "./+types/improve-resume";
+
+export function meta({}: Route.MetaArgs) {
+  return [
+    {
+      title: "AI Resume Improver | Improve Your Resume with AI | HammerCV",
+    },
+    {
+      name: "description",
+      content:
+        "Improve your resume with AI-powered suggestions from HammerCV. Refine your professional summary, work experience, education, skills, projects and certifications, then download your improved resume.",
+    },
+    {
+      property: "og:type",
+      content: "website",
+    },
+    {
+      property: "og:title",
+      content: "AI Resume Improver | HammerCV",
+    },
+    {
+      property: "og:description",
+      content:
+        "Strengthen your professional resume with AI. Improve individual sections or refine your entire resume with HammerCV.",
+    },
+    {
+      property: "og:url",
+      content: "https://hammercv.vercel.app/improve-resume",
+    },
+    {
+      name: "twitter:card",
+      content: "summary",
+    },
+    {
+      name: "twitter:title",
+      content: "AI Resume Improver | HammerCV",
+    },
+    {
+      name: "twitter:description",
+      content:
+        "Refine your resume with AI-powered suggestions and download your improved professional resume.",
+    },
+  ];
+}
+
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
