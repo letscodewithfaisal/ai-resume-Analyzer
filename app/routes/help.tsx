@@ -6,11 +6,38 @@ import Navbar from "~/components/Navbar";
 const SUPPORT_EMAIL = "tp17196@gmail.com";
 
 export const meta = () => [
-  { title: "Help & Contact | HammerCV" },
+  {
+    title: "Help & Support | HammerCV – FAQs, Account & Payment Assistance",
+  },
   {
     name: "description",
     content:
-      "Find answers about HammerCV, resume tools, subscriptions, payments, privacy and account support.",
+      "Get help with HammerCV's AI resume builder, resume improvement, cover letters, account access, Premium membership, payments and privacy. Find answers in our FAQs or contact support.",
+  },
+  { property: "og:type", content: "website" },
+  { property: "og:site_name", content: "HammerCV" },
+  {
+    property: "og:title",
+    content: "Help & Support | HammerCV",
+  },
+  {
+    property: "og:description",
+    content:
+      "Find answers to common HammerCV questions about resume tools, accounts, memberships, payments and privacy. Contact our support team for assistance.",
+  },
+  {
+    property: "og:url",
+    content: "https://hammercv.vercel.app/help",
+  },
+  { name: "twitter:card", content: "summary" },
+  {
+    name: "twitter:title",
+    content: "Help & Support | HammerCV",
+  },
+  {
+    name: "twitter:description",
+    content:
+      "Get help with HammerCV resume tools, account access, payments and membership questions.",
   },
 ];
 
@@ -76,16 +103,18 @@ const faqs = [
   },
   {
     category: "Privacy & Security",
+
     question: "How can I request deletion of my account?",
     answer:
       "You can use the Delete Account option in My Account → My Profile when the account deletion feature is available. The deletion process requires confirmation because it is permanent.",
   },
-  {
-    category: "Privacy & Security",
-    question: "What happens to my data when I delete my account?",
-    answer:
-      "The planned deletion process removes personal profile information, resumes and uploaded resume files, cover letters, resume improvement data and remaining credit balances. Payment and transaction history and administrator activity logs are retained for record-keeping.",
-  },
+{
+  category: "Privacy & Security",
+  question: "What happens to my data when I delete my account?",
+  answer:
+    "When you delete your account, your personal profile information, saved resumes, uploaded resume files, cover letters and resume improvement data are deleted, subject to applicable legal retention requirements. Your remaining credit balances, Premium membership records, payment and transaction history, and relevant administrator activity logs may be retained separately for record-keeping, security and legal compliance.",
+},
+
   {
     category: "Privacy & Security",
     question: "Why is payment history retained after account deletion?",
@@ -109,7 +138,20 @@ const categories = [
 ];
 
 const Help = () => {
+  const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.answer,
+    },
+  })),
+};
   const [search, setSearch] = useState("");
+  
   const [activeCategory, setActiveCategory] = useState("All Questions");
 
   const filteredFaqs = useMemo(() => {
@@ -136,6 +178,12 @@ const Help = () => {
 
   return (
     <div className="min-h-screen w-full overflow-hidden bg-[#f8f9ff] text-gray-900 dark:bg-[#080b18] dark:text-white">
+      <script
+  type="application/ld+json"
+  dangerouslySetInnerHTML={{
+    __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c"),
+  }}
+/>
       <Navbar />
 
       <main className="w-full pb-20">
