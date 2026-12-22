@@ -13,13 +13,56 @@ import {
 import type { Route } from "./+types/premium";
 import { createSupabaseServerClient } from "~/lib/supabase.server";
 
+
 export const meta = () => [
-  { title: "Membership Plans | HammerCV" },
+  {
+    title: "HammerCV Premium & Pro Membership",
+  },
   {
     name: "description",
-    content: "Explore HammerCV Premium and Pro membership plans.",
+    content:
+      "Explore HammerCV Premium and Pro membership benefits, including AI resume improvement, professional cover letter generation and additional AI credits.",
+  },
+  {
+    name: "robots",
+    content: "noindex, nofollow",
+  },
+  {
+    property: "og:type",
+    content: "website",
+  },
+  {
+    property: "og:site_name",
+    content: "HammerCV",
+  },
+  {
+    property: "og:title",
+    content: "HammerCV Premium & Pro Membership",
+  },
+  {
+    property: "og:description",
+    content:
+      "Discover HammerCV membership benefits, AI resume tools and professional cover letter generation.",
+  },
+  {
+    property: "og:url",
+    content: "https://hammercv.vercel.app/premium",
+  },
+  {
+    name: "twitter:card",
+    content: "summary",
+  },
+  {
+    name: "twitter:title",
+    content: "HammerCV Premium & Pro Membership",
+  },
+  {
+    name: "twitter:description",
+    content:
+      "Explore Premium and Pro membership benefits with HammerCV.",
   },
 ];
+
 
 type PlanType = "premium" | "pro";
 

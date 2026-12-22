@@ -1,6 +1,7 @@
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
+import type { Route } from "./+types/cover-letter";
+
 import Navbar from "../components/Navbar";
 import { supabase } from "~/lib/supabase";
 import { generateUUID } from "~/lib/utils";
@@ -13,6 +14,55 @@ import {
   HeadingLevel,
 } from "docx";
 import { jsPDF } from "jspdf";
+
+
+export function meta({}: Route.MetaArgs) {
+  return [
+    {
+      title: "AI Cover Letter Generator | Create Job-Specific Cover Letters | HammerCV",
+    },
+    {
+      name: "description",
+      content:
+        "Create a tailored professional cover letter with HammerCV's AI cover letter generator. Add job details, optionally upload your resume, choose your writing tone, and download your cover letter.",
+    },
+    {
+      property: "og:type",
+      content: "website",
+    },
+    {
+      property: "og:site_name",
+      content: "HammerCV",
+    },
+    {
+      property: "og:title",
+      content: "AI Cover Letter Generator | HammerCV",
+    },
+    {
+      property: "og:description",
+      content:
+        "Generate personalized, job-specific cover letters with AI. Choose your writing tone and download your application document.",
+    },
+    {
+      property: "og:url",
+      content: "https://hammercv.vercel.app/cover-letter",
+    },
+    {
+      name: "twitter:card",
+      content: "summary",
+    },
+    {
+      name: "twitter:title",
+      content: "AI Cover Letter Generator | HammerCV",
+    },
+    {
+      name: "twitter:description",
+      content:
+        "Create professional, personalized cover letters for your job applications with HammerCV.",
+    },
+  ];
+}
+
 
 type ResumeRecord = {
   id: string;

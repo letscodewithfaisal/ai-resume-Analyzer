@@ -1,6 +1,60 @@
 
 import { useEffect, useMemo, useState } from "react";
+import type { Route } from "./+types/jobs";
 import Navbar from "../components/Navbar";
+
+/* meta data added */
+export function meta({}: Route.MetaArgs) {
+  return [
+    {
+      title: "Global Job Search | Remote, India, Gulf & International Jobs | HammerCV",
+    },
+    {
+      name: "description",
+      content:
+        "Explore remote, India, Gulf, European and international career opportunities with HammerCV. Search by job title, location, work mode and experience level.",
+    },
+    {
+      name: "robots",
+      content: "noindex, follow",
+    },
+    {
+      property: "og:type",
+      content: "website",
+    },
+    {
+      property: "og:site_name",
+      content: "HammerCV",
+    },
+    {
+      property: "og:title",
+      content: "Global Job Search | HammerCV",
+    },
+    {
+      property: "og:description",
+      content:
+        "Explore remote and international career opportunities across India, the Gulf, Europe and beyond.",
+    },
+    {
+      property: "og:url",
+      content: "https://hammercv.vercel.app/jobs",
+    },
+    {
+      name: "twitter:card",
+      content: "summary",
+    },
+    {
+      name: "twitter:title",
+      content: "Global Job Search | HammerCV",
+    },
+    {
+      name: "twitter:description",
+      content:
+        "Explore remote, Gulf, European and international career opportunities with HammerCV.",
+    },
+  ];
+}
+
 
 type Category =
   | "All Jobs"
