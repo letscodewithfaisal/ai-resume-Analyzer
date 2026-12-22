@@ -61,11 +61,38 @@ const legalDocuments = [
 ];
 
 export const meta = () => [
-  { title: "Legal Centre | HammerCV" },
+  {
+    title: "Legal Centre | Privacy, Terms & Policies | HammerCV",
+  },
   {
     name: "description",
     content:
-      "Access HammerCV's Privacy Policy, Terms and Conditions, Refund Policy, AI Disclaimer, and other important information.",
+      "Explore HammerCV's official Privacy Policy, Terms and Conditions, Refund and Cancellation Policy, AI Disclaimer and Cookie Policy. Find important information about your account, data protection, memberships and payments.",
+  },
+  { property: "og:type", content: "website" },
+  { property: "og:site_name", content: "HammerCV" },
+  {
+    property: "og:title",
+    content: "Legal Centre | HammerCV",
+  },
+  {
+    property: "og:description",
+    content:
+      "Access HammerCV's official policies covering privacy, account security, memberships, payments, cookies and AI-generated content.",
+  },
+  {
+    property: "og:url",
+    content: "https://hammercv.vercel.app/legal",
+  },
+  { name: "twitter:card", content: "summary" },
+  {
+    name: "twitter:title",
+    content: "Legal Centre | HammerCV",
+  },
+  {
+    name: "twitter:description",
+    content:
+      "Read HammerCV's official privacy, membership, refund, AI disclaimer and cookie policies.",
   },
 ];
 

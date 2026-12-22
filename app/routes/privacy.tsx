@@ -4,11 +4,38 @@ import Navbar from "~/components/Navbar";
 import Footer from "~/components/Footer";
 
 export const meta = () => [
-  { title: "Privacy Policy | HammerCV" },
+  {
+    title: "Privacy Policy | Data Protection & Privacy | HammerCV",
+  },
   {
     name: "description",
     content:
-      "Read how HammerCV collects, uses, stores, and protects your personal information and resume data.",
+      "Read HammerCV's Privacy Policy to understand how we collect, use, store and protect your personal information, resumes, account details and payment records when you use our AI-powered career tools.",
+  },
+  { property: "og:type", content: "website" },
+  { property: "og:site_name", content: "HammerCV" },
+  {
+    property: "og:title",
+    content: "Privacy Policy | HammerCV",
+  },
+  {
+    property: "og:description",
+    content:
+      "Learn how HammerCV handles personal information, resume data, AI processing, account security, payment records and account deletion.",
+  },
+  {
+    property: "og:url",
+    content: "https://hammercv.vercel.app/privacy",
+  },
+  { name: "twitter:card", content: "summary" },
+  {
+    name: "twitter:title",
+    content: "Privacy Policy | HammerCV",
+  },
+  {
+    name: "twitter:description",
+    content:
+      "Understand how HammerCV collects, uses and protects your personal and professional information.",
   },
 ];
 
@@ -438,42 +465,43 @@ const Privacy = () => {
             </PolicySection>
 
             {/* Contact */}
-            <PolicySection number="15" title="Contact and Grievances">
-              <p>
-                For privacy questions, data requests, or complaints relating
-                to this policy, contact:
-              </p>
+           
+<PolicySection number="15" title="Contact and Grievances">
+  <p>
+    For privacy questions, personal data requests, or complaints relating
+    to this policy or HammerCV's services, please contact:
+  </p>
 
-              <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.035] p-5">
-                <p className="font-semibold text-white">
-                  HammerCV — Privacy Contact
-                </p>
-                <p className="mt-2 text-sm text-gray-400">
-                  Operator: Faisal Siddiqui (individual operator)
-                </p>
-                <p className="mt-2 text-sm text-gray-400">
-                  Email:{" "}
-                  <a
-                    href={`mailto:${supportEmail}?subject=HammerCV%20Privacy%20Enquiry`}
-                    className="break-all font-medium text-purple-300 hover:text-purple-200"
-                  >
-                    {supportEmail}
-                  </a>
-                </p>
-                <p className="mt-2 text-sm text-gray-400">
-                  Address: [Insert actual business/contact address in India]
-                </p>
-                <p className="mt-2 text-sm text-gray-400">
-                  Grievance contact: [Insert designated grievance contact
-                  details, where applicable]
-                </p>
-              </div>
+  <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.035] p-5">
+    <p className="font-semibold text-white">
+      HammerCV — Privacy and Grievance Contact
+    </p>
 
-              <p className="mt-5">
-                We will review privacy enquiries and respond within the
-                timelines required by applicable law.
-              </p>
-            </PolicySection>
+    <p className="mt-2 text-sm text-gray-400">
+      Operator: Faisal Siddiqui (Founder and individual operator)
+    </p>
+
+    <p className="mt-2 text-sm text-gray-400">
+      Designated Contact: Faisal Siddiqui
+    </p>
+
+    <p className="mt-2 text-sm text-gray-400">
+      Email:{" "}
+      <a
+        href={`mailto:${supportEmail}?subject=HammerCV%20Privacy%20or%20Grievance%20Enquiry`}
+        className="break-all font-medium text-purple-300 hover:text-purple-200"
+      >
+        {supportEmail}
+      </a>
+    </p>
+  </div>
+
+  <p className="mt-5">
+    Privacy enquiries, personal data requests, and customer grievances
+    can be submitted using the email address above. We will review
+    complaints and respond within the timelines required by applicable law.
+  </p>
+</PolicySection>
 
             {/* Back link */}
             <div className="flex flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">

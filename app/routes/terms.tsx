@@ -3,14 +3,43 @@ import { Link } from "react-router";
 import Navbar from "~/components/Navbar";
 import Footer from "~/components/Footer";
 
+
 export const meta = () => [
-  { title: "Terms & Conditions | HammerCV" },
+  {
+    title: "Terms and Conditions | Memberships, Payments & Usage | HammerCV",
+  },
   {
     name: "description",
     content:
-      "Read the terms and conditions governing your use of HammerCV, including memberships, AI services, credits, payments, and account responsibilities.",
+      "Read HammerCV's Terms and Conditions covering account responsibilities, AI-powered resume services, Premium and Pro memberships, credits, payments, refunds, cancellations and user rights.",
+  },
+  { property: "og:type", content: "website" },
+  { property: "og:site_name", content: "HammerCV" },
+  {
+    property: "og:title",
+    content: "Terms and Conditions | HammerCV",
+  },
+  {
+    property: "og:description",
+    content:
+      "Understand HammerCV's membership plans, AI services, credit usage, payment conditions, refund rules and account responsibilities.",
+  },
+  {
+    property: "og:url",
+    content: "https://hammercv.vercel.app/terms",
+  },
+  { name: "twitter:card", content: "summary" },
+  {
+    name: "twitter:title",
+    content: "Terms and Conditions | HammerCV",
+  },
+  {
+    name: "twitter:description",
+    content:
+      "Review the terms governing HammerCV accounts, memberships, payments, AI tools and services.",
   },
 ];
+
 
 const Terms = () => {
   const lastUpdated = "14 December 2026";
@@ -30,7 +59,7 @@ const Terms = () => {
           <div className="w-full">
             <Link
   to="/legal"
-  className="mb-6 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-gray-300 transition-all duration-200 hover:border-purple-500/40 hover:bg-purple-500/10 hover:text-purple-300"
+  className="mb-6 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/4 px-4 py-2.5 text-sm font-medium text-gray-300 transition-all duration-200 hover:border-purple-500/40 hover:bg-purple-500/10 hover:text-purple-300"
 >
   <span>←</span>
   Back to Legal Centre
@@ -627,37 +656,46 @@ const Terms = () => {
               </p>
             </PolicySection>
 
-            {/* 22 - Contact */}
-            <PolicySection number="22" title="Contact and Grievances">
-              <p>
-                If you have questions, concerns, or complaints about these
-                Terms & Conditions, please contact us:
-              </p>
+          
+           
+{/* 22 - Contact */}
+<PolicySection number="22" title="Contact and Grievances">
+  <p>
+    If you have questions, concerns, or complaints about these
+    Terms & Conditions or HammerCV's services, please contact:
+  </p>
 
-              <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.035] p-5">
-                <p className="font-semibold text-white">
-                  HammerCV — Terms & Support
-                </p>
-                <p className="mt-2 text-sm text-gray-400">
-                  Operator: Faisal Siddiqui (individual operator)
-                </p>
-                <p className="mt-2 text-sm text-gray-400">
-                  Email:{" "}
-                  <a
-                    href={`mailto:${supportEmail}?subject=HammerCV%20Terms%20Enquiry`}
-                    className="break-all font-medium text-purple-300 hover:text-purple-200"
-                  >
-                    {supportEmail}
-                  </a>
-                </p>
-                <p className="mt-2 wrap-break-words text-sm text-gray-400">
-                  Address: [Insert actual business/contact address in India]
-                </p>
-                <p className="mt-2 wrap-break-words text-sm text-gray-400">
-                  Grievance contact: [Insert designated grievance contact details, where applicable]
-                </p>
-              </div>
-            </PolicySection>
+  <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.035] p-5">
+    <p className="font-semibold text-white">
+      HammerCV — Terms, Privacy and Grievance Contact
+    </p>
+
+    <p className="mt-2 text-sm text-gray-400">
+      Operator: Faisal Siddiqui (Founder and individual operator)
+    </p>
+
+    <p className="mt-2 text-sm text-gray-400">
+      Designated Contact: Faisal Siddiqui
+    </p>
+
+    <p className="mt-2 text-sm text-gray-400">
+      Email:{" "}
+      <a
+        href={`mailto:${supportEmail}?subject=HammerCV%20Terms%20or%20Grievance%20Enquiry`}
+        className="break-all font-medium text-purple-300 hover:text-purple-200"
+      >
+        {supportEmail}
+      </a>
+    </p>
+  </div>
+
+  <p className="mt-5">
+    You may submit questions, privacy-related requests, or customer
+    complaints using the email address above. We will review and
+    respond within the timelines required by applicable law.
+  </p>
+</PolicySection>
+
 
             {/* Footer navigation */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
