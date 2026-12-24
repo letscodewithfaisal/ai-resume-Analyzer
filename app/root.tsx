@@ -77,6 +77,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
   <meta charSet="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+
+
+{/* Google Analytics 4 */}
+<script
+  async
+  src="https://www.googletagmanager.com/gtag/js?id=G-8YBMHKE3W3"
+/>
+<script
+  dangerouslySetInnerHTML={{
+    __html: `
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-8YBMHKE3W3');
+    `,
+  }}
+/>
+
+
   {/* Google Search Console Verification */}
   <meta
     name="google-site-verification"
