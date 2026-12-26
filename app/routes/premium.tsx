@@ -91,14 +91,16 @@ const PLANS = {
     price: 49,
     credits: 23,
     validity: 30,
-    description: "Everything you need to improve your resume.",
+    description:
+      "Improve your resume and write personalized AI cover letters.",
   },
   pro: {
     name: "Pro",
     price: 99,
     credits: 50,
     validity: 30,
-    description: "Advanced career tools with AI cover-letter generation.",
+    description:
+      "Get all Premium tools plus 50 additional credits.",
   },
 } as const;
 
@@ -109,21 +111,21 @@ const PREMIUM_FEATURES = [
   "Selected Sections improvement",
   "AI-powered resume analysis",
   "Resume improvement suggestions",
-  "Access to Premium resume tools",
+  "AI cover letter generation · 1 credit per letter",
+  "Professional, confident or enthusiastic tone",
   "30-day membership validity",
 ];
 
 const PRO_FEATURES = [
   "50 additional Premium credits",
   "Everything included in Premium",
-  "AI cover-letter generation",
+  "AI cover letter generation · 1 credit per letter",
   "Personalized cover letters",
   "Multiple professional writing tones",
   "Download cover letters",
   "Premium AI resume improvement",
   "30-day Pro membership validity",
 ];
-
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers } = createSupabaseServerClient(request);
 
@@ -716,8 +718,8 @@ export default function Premium() {
             </h2>
 
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">
-              Both plans include powerful AI resume tools. Choose Pro
-              for additional credits and AI cover-letter generation.
+            Premium and Pro both include AI resume tools and cover letter generation.
+Each cover letter uses 1 credit.
             </p>
           </div>
 
