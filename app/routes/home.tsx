@@ -142,75 +142,143 @@ const launchpadFeatures = [
   },
 ];
 
+// ==========================================
+// HammerCV membership configuration
+// ==========================================
+
+const trialLive = true;
+const jobApplyLive = false;
+
+const freeCredits = trialLive
+  ? "10 one-time AI credits for new users"
+  : "2 shared AI credits";
+
 const plans = [
   {
     name: "Free",
+
     subtitle: "A great place to start",
+
     price: "₹0",
+
     period: "Forever free",
-    credits: "2 shared AI credits",
-    description: "Get started with the essential career tools.",
+
+    credits: freeCredits,
+
+    description: trialLive
+      ? "Try Premium and Pro tools. Upgrade when your trial credits run out."
+      : "Build your resume and check how it performs in an ATS.",
+
     features: [
       "ATS resume analysis",
       "Basic resume feedback",
       "Resume builder templates",
       "PDF resume download",
       "Browse job opportunities",
+
+      ...(trialLive
+        ? [
+            "AI resume improvement",
+            "AI cover letters · 1 credit each",
+
+            ...(jobApplyLive
+              ? [
+                  "Unlock a job application · 1 credit per job",
+                ]
+              : []),
+          ]
+        : []),
     ],
-    limitations: [
-      "Advanced AI rewriting",
-      "AI cover letter generation",
-      "Saved career history",
-      "Advanced career tools",
-    ],
+
+    limitations: trialLive
+      ? []
+      : [
+          "Advanced AI rewriting",
+          "Saved career history",
+          "Advanced career tools",
+        ],
+
     href: "/upload",
+
     button: "Start for Free",
+
     style: "free",
   },
+
   {
     name: "Premium",
+
     subtitle: "For your next career move",
+
     price: "₹49",
+
     period: "One-time · 30 days",
+
     credits: "23 Premium credits",
-    description: "Get more AI assistance to improve your career documents.",
+
+    description:
+      "Improve your resume and write a cover letter tailored to each job.",
+
     features: [
-      "Everything in Free",
+      "All basic Free tools",
       "20 regular + 3 bonus credits",
       "AI resume improvement",
       "Improve selected resume sections",
       "Advanced resume feedback",
+      "AI cover letters · 1 credit each",
+      "Choose a professional, confident or enthusiastic tone",
       "Premium career dashboard",
       "30 days of Premium access",
       "No automatic renewal",
     ],
+
     limitations: [],
+
     href: "/premium",
+
     button: "Get Premium",
+
     style: "premium",
   },
+
   {
     name: "Pro",
+
     subtitle: "The complete career workspace",
+
     price: "₹99",
+
     period: "One-time · 30 days",
+
     credits: "50 additional AI credits",
+
     description:
-      "Take your career preparation further with advanced AI-powered tools.",
+      "Tailor your resume to each role and track your applications.",
+
     features: [
       "Everything in Premium",
       "50 additional AI credits",
       "AI resume creation and improvement",
       "Advanced resume rewriting",
       "Job-specific resume tailoring",
-      "AI cover letter generation",
+      "AI cover letters · 1 credit each",
+
+      ...(jobApplyLive
+        ? ["Apply to jobs with Pro"]
+        : []),
+
       "Application tracking",
       "Career workspace",
       "Save career documents",
+      "No automatic renewal",
     ],
+
     limitations: [],
+
     href: "/premium",
+
     button: "Explore Pro",
+
     style: "pro",
   },
 ];
@@ -985,7 +1053,9 @@ export default function Home() {
                 )}
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-xs text-white/65">Free plan includes 2 shared AI credits.</span>
+                  <span className="text-xs text-white/65">
+                  Free plan includes {freeCredits}.
+                   </span>
                   <button
                     type="button"
                     onClick={startQuickScan}

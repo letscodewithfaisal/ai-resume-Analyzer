@@ -1,860 +1,1932 @@
-
-import { useEffect, useMemo, useState } from "react";
-import type { Route } from "./+types/jobs";
-import Navbar from "../components/Navbar";
-
-/* meta data added */
-export function meta({}: Route.MetaArgs) {
-  return [
-    {
-      title: "Global Job Search | Remote, India, Gulf & International Jobs | HammerCV",
-    },
-    {
-      name: "description",
-      content:
-        "Explore remote, India, Gulf, European and international career opportunities with HammerCV. Search by job title, location, work mode and experience level.",
-    },
-    {
-      name: "robots",
-      content: "noindex, follow",
-    },
-    {
-      property: "og:type",
-      content: "website",
-    },
-    {
-      property: "og:site_name",
-      content: "HammerCV",
-    },
-    {
-      property: "og:title",
-      content: "Global Job Search | HammerCV",
-    },
-    {
-      property: "og:description",
-      content:
-        "Explore remote and international career opportunities across India, the Gulf, Europe and beyond.",
-    },
-    {
-      property: "og:url",
-      content: "https://hammercv.vercel.app/jobs",
-    },
-    {
-      name: "twitter:card",
-      content: "summary",
-    },
-    {
-      name: "twitter:title",
-      content: "Global Job Search | HammerCV",
-    },
-    {
-      name: "twitter:description",
-      content:
-        "Explore remote, Gulf, European and international career opportunities with HammerCV.",
-    },
-  ];
-}
-
-
-type Category =
-  | "All Jobs"
-  | "Remote Worldwide"
-  | "Remote India"
-  | "Gulf"
-  | "Europe"
-  | "International";
+import { useEffect, useState } from "react";
+import { supabase } from "~/lib/supabase";
 
 type Job = {
   id: string;
-  title: string;
-  company: string;
-  location: string;
-  country: string;
-  region: string;
-  workMode: "Remote" | "Hybrid" | "On-site";
-  employmentType: string;
-  experience: string;
-  salary?: string;
-  description: string;
-  skills: string[];
-  applyUrl: string;
+  source: string;
+  job_title: string;
+  employer_name: string | null;
+  employer_logo: string | null;
+  job_description: string | null;
+  job_location: string | null;
+  job_city: string | null;
+  job_country: string | null;
+  job_is_remote: boolean;
+  job_employment_type: string | null;
+  job_min_salary: number | null;
+  job_max_salary: number | null;
+  job_salary_currency: string | null;
+  job_salary_period: string | null;
+  job_apply_link: string;
+  job_posted_at: string | null;
+  job_expires_at: string | null;
+  created_at: string;
 };
 
-// Real job listings will be added when a live job API is connected.
-const jobs: Job[] = [];
+const gulfCountries: Record<string, string> = {
+  AE: "United Arab Emirates",
+  SA: "Saudi Arabia",
+  QA: "Qatar",
+  KW: "Kuwait",
+  OM: "Oman",
+  BH: "Bahrain",
+};
 
-const categories: { name: Category; description: string; icon: string }[] = [
-  { name: "All Jobs", description: "Explore opportunities worldwide", icon: "🌍" },
-  { name: "Remote Worldwide", description: "Work remotely across the globe", icon: "💻" },
-  { name: "Remote India", description: "Remote opportunities in India", icon: "🇮🇳" },
-  { name: "Gulf", description: "Explore jobs across the Gulf", icon: "🏙️" },
-  { name: "Europe", description: "Discover European opportunities", icon: "🇪🇺" },
-  { name: "International", description: "Explore international careers", icon: "✈️" },
-];
+const sourceNames: Record<string, string> = {
+  jsearch: "JSearch",
+  remotive: "Remotive",
+  himalayas: "Himalayas",
+};
 
-const gulfCountries = ["UAE", "Saudi Arabia", "Qatar", "Kuwait", "Bahrain", "Oman"];
+const tabs = ["All Jobs", "Remote", "Gulf Jobs", "Saved"];
 
-const europeanCountries = [
-  "Germany", "United Kingdom", "France", "Netherlands", "Ireland", "Sweden",
-  "Switzerland", "Norway", "Denmark", "Belgium", "Spain", "Italy", "Portugal",
-  "Poland", "Austria", "Finland", "Luxembourg", "Czech Republic",
-];
+const PAGE_SIZE = 10;
 
-const internationalCountries = [
-  "United States", "Canada", "Australia", "Singapore",
-  "Japan", "New Zealand", "South Korea", "South Africa",
-];
+function getLocation(job: Job) {
+  const country = job.job_country?.toUpperCase() || "";
 
-const gulfSet = new Set(gulfCountries);
-const europeSet = new Set(europeanCountries);
+  if (job.job_is_remote) {
+    return job.job_location || "Remote";
+  }
 
-function getCategoryMatch(job: Job, category: Category): boolean {
-  switch (category) {
-    case "Remote Worldwide":
-      return job.workMode === "Remote";
-    case "Remote India":
-      return job.workMode === "Remote" && job.country.toLowerCase() === "india";
-    case "Gulf":
-      return gulfSet.has(job.country);
-    case "Europe":
-      return europeSet.has(job.country);
-    case "International":
-      return (
-        !gulfSet.has(job.country) &&
-        !europeSet.has(job.country) &&
-        job.country.toLowerCase() !== "india"
-      );
-    default:
-      return true;
+  const rawLocation = job.job_city ||
+    job.job_location?.split("•")[0]?.trim() ||
+    "";
+
+  const city =
+    rawLocation === "دبي" ? "Dubai" : rawLocation;
+
+  const countryName = gulfCountries[country] || country;
+
+  if (city && countryName) {
+    return city.toLowerCase().includes(countryName.toLowerCase())
+      ? city
+      : `${city}, ${countryName}`;
+  }
+
+  return city || countryName || "Location unavailable";
+}
+
+function getSalary(job: Job) {
+  const min = job.job_min_salary;
+  const max = job.job_max_salary;
+
+  if (min == null && max == null) return "";
+
+  const currency = job.job_salary_currency || "";
+  const period = job.job_salary_period || "";
+
+  const format = (value: number) =>
+    Number(value).toLocaleString("en-US");
+
+  const amount =
+    min != null && max != null
+      ? `${format(min)} – ${format(max)}`
+      : min != null
+        ? `From ${format(min)}`
+        : `Up to ${format(max!)}`;
+
+  return `${currency} ${amount} ${period ? `/ ${period}` : ""}`;
+}
+
+function getPostedDate(value: string | null) {
+  if (!value) return "Date unavailable";
+
+  const time = new Date(value).getTime();
+
+  if (!Number.isFinite(time)) return "Date unavailable";
+
+  const days = Math.max(
+    0,
+    Math.floor((Date.now() - time) / 86400000)
+  );
+
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days >= 30) return "30+ days ago";
+
+  return `${days} days ago`;
+}
+
+function isSafeLink(value: string) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol);
+  } catch {
+    return false;
   }
 }
 
-export default function Jobs() {
-  const [category, setCategory] = useState<Category>("All Jobs");
-  const [keyword, setKeyword] = useState("");
-  const [location, setLocation] = useState("");
-  const [country, setCountry] = useState("");
-  const [workMode, setWorkMode] = useState("");
-  const [employmentType, setEmploymentType] = useState("");
-  const [experience, setExperience] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
+function CompanyLogo({ job }: { job: Job }) {
+  const [failed, setFailed] = useState(false);
 
-  // Temporary announcement shown whenever the Jobs page opens.
-  const [showAnnouncement, setShowAnnouncement] = useState(true);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setShowAnnouncement(false);
-    }, 4600);
-
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      const searchText = keyword.trim().toLowerCase();
-      const locationText = location.trim().toLowerCase();
-
-      const matchesKeyword =
-        !searchText ||
-        job.title.toLowerCase().includes(searchText) ||
-        job.company.toLowerCase().includes(searchText) ||
-        job.skills.some((skill) => skill.toLowerCase().includes(searchText));
-
-      const matchesLocation =
-        !locationText ||
-        job.location.toLowerCase().includes(locationText) ||
-        job.country.toLowerCase().includes(locationText) ||
-        job.region.toLowerCase().includes(locationText) ||
-        (locationText.includes("remote") && job.workMode === "Remote");
-
-      const matchesCountry = !country || job.country === country;
-      const matchesWorkMode = !workMode || job.workMode === workMode;
-      const matchesEmployment = !employmentType || job.employmentType === employmentType;
-      const matchesExperience = !experience || job.experience === experience;
-      const matchesCategory = getCategoryMatch(job, category);
-
-      return (
-        matchesKeyword &&
-        matchesLocation &&
-        matchesCountry &&
-        matchesWorkMode &&
-        matchesEmployment &&
-        matchesExperience &&
-        matchesCategory
-      );
-    });
-  }, [
-    keyword,
-    location,
-    country,
-    workMode,
-    employmentType,
-    experience,
-    category,
-  ]);
-
-  const selectCategory = (selected: Category) => {
-    setCategory(selected);
-    setCountry("");
-    setWorkMode(
-      selected === "Remote Worldwide" || selected === "Remote India"
-        ? "Remote"
-        : "",
-    );
-
-    if (selected === "Remote India") {
-      setCountry("India");
-      setLocation("India");
-    } else if (selected === "Remote Worldwide") {
-      setLocation("Remote");
-    } else {
-      setLocation("");
-    }
-  };
-
-  const selectCountry = (selectedCountry: string) => {
-    setCountry(selectedCountry);
-    setLocation(selectedCountry);
-    setWorkMode("");
-
-    setCategory(
-      gulfSet.has(selectedCountry)
-        ? "Gulf"
-        : europeSet.has(selectedCountry)
-          ? "Europe"
-          : "International",
-    );
-  };
-
-  const clearSearch = () => {
-    setKeyword("");
-    setLocation("");
-    setCountry("");
-    setWorkMode("");
-    setEmploymentType("");
-    setExperience("");
-    setCategory("All Jobs");
-  };
-
-  const hasActiveFilters =
-    keyword.trim() !== "" ||
-    location.trim() !== "" ||
-    country !== "" ||
-    workMode !== "" ||
-    employmentType !== "" ||
-    experience !== "" ||
-    category !== "All Jobs";
+  const initial = job.employer_name?.charAt(0).toUpperCase() || "H";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0b12] dark:text-white">
-      <Navbar />
-
-      {/* ANIMATED COMING SOON ANNOUNCEMENT */}
-      {showAnnouncement && (
-        <>
-          <style>
-            {`
-              @keyframes jobsAnnouncement {
-                0% {
-                  opacity: 0;
-                  transform: translateY(35px) scale(0.90);
-                }
-                12% {
-                  opacity: 1;
-                  transform: translateY(0) scale(1);
-                }
-                78% {
-                  opacity: 1;
-                  transform: translateY(0) scale(1);
-                }
-                100% {
-                  opacity: 0;
-                  transform: translateY(-35px) scale(0.96);
-                }
-              }
-
-              .jobs-announcement {
-                animation: jobsAnnouncement 6.6s ease-in-out forwards;
-              }
-
-              @media (prefers-reduced-motion: reduce) {
-                .jobs-announcement {
-                  animation: none;
-                }
-              }
-            `}
-          </style>
-
-          {/* CENTERED POPUP */}
-          <div className="pointer-events-none fixed inset-0 z-100 flex items-center justify-center px-4">
-            <div
-              role="status"
-              aria-live="polite"
-              className="jobs-announcement pointer-events-auto relative w-full max-w-xl"
-            >
-              <div className="relative overflow-hidden rounded-3xl border border-violet-300/30 bg-[#15102b]/95 p-7 text-center text-white shadow-2xl shadow-violet-950/50 backdrop-blur-xl sm:p-10">
-                {/* Background glow effects */}
-                <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-fuchsia-500/25 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-16 -left-12 h-40 w-40 rounded-full bg-violet-500/25 blur-3xl" />
-
-                <div className="relative flex flex-col items-center">
-                  {/* Icon */}
-                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-violet-300/25 bg-linear-to-br from-violet-500/30 to-fuchsia-500/20 text-4xl shadow-lg shadow-violet-500/20">
-                    🚀
-                  </div>
-
-                  {/* Labels */}
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    <span className="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">
-                      HammerCV Update
-                    </span>
-
-                    <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-3 py-1 text-[10px] font-bold tracking-wider text-amber-200">
-                      COMING SOON
-                    </span>
-                  </div>
-
-                  {/* Heading */}
-                  <h3 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                    We're building something exciting!
-                  </h3>
-
-                  {/* Description */}
-                  <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate-300 sm:text-base">
-                    Find Jobs is currently under development. We're working
-                    to bring you exciting career opportunities soon.
-                  </p>
-
-                  {/* Status indicator */}
-                  <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-violet-300/15 bg-violet-400/10 px-4 py-2">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                    <span className="text-xs font-semibold text-violet-200">
-                      Something great is on its way
-                    </span>
-                  </div>
-                </div>
-
-                {/* Animated progress bar */}
-                <div className="relative mt-8 h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-full origin-left rounded-full bg-linear-to-r from-violet-400 via-fuchsia-400 to-pink-400 animate-[announcementProgress_6.6s_linear_forwards]" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <style>
-            {`
-              @keyframes announcementProgress {
-                from { transform: scaleX(1); }
-                to { transform: scaleX(0); }
-              }
-            `}
-          </style>
-        </>
+    <div className="hc-logo">
+      {job.employer_logo?.startsWith("https://") && !failed ? (
+        <img
+          src={job.employer_logo}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span>{initial}</span>
       )}
-
-      <main className="w-full px-3 pb-16 pt-6 sm:px-5 lg:px-7 xl:px-9">
-
-        {/* OPPORTUNITY EXPLORER */}
-        <section className="mb-12">
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">
-                Explore opportunities
-              </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Opportunity Explorer
-              </h2>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                Choose where and how you want to work.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {categories.map((item) => {
-              const active = category === item.name;
-
-              return (
-                <button
-                  key={item.name}
-                  type="button"
-                  onClick={() => selectCategory(item.name)}
-                  className={`group relative overflow-hidden rounded-2xl border p-6 text-left transition-all duration-300 hover:-translate-y-2 hover:scale-[1.02] hover:shadow-xl hover:shadow-violet-500/10 active:scale-[0.98] ${
-                    active
-                      ? "border-violet-500 bg-violet-50 shadow-lg shadow-violet-500/10 dark:bg-violet-500/10"
-                      : "border-slate-200 bg-white hover:border-violet-400 dark:border-white/10 dark:bg-white/3 dark:hover:border-violet-500/50"
-                  }`}
-                >
-                  <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-violet-500/5 transition-all duration-500 group-hover:scale-150 group-hover:bg-violet-500/10" />
-
-                  <div className="relative flex items-center justify-between">
-                    <span className="text-4xl transition-transform duration-300 group-hover:scale-125 group-hover:rotate-6">
-                      {item.icon}
-                    </span>
-                    <span
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-                        active
-                          ? "bg-violet-600 text-white"
-                          : "bg-slate-100 text-slate-500 group-hover:bg-violet-100 group-hover:text-violet-700 dark:bg-white/10 dark:text-slate-300"
-                      }`}
-                    >
-                      {active ? "Selected" : "Explore →"}
-                    </span>
-                  </div>
-
-                  <h3 className="relative mt-6 text-lg font-extrabold transition-colors group-hover:text-violet-600">
-                    {item.name}
-                  </h3>
-                  <p className="relative mt-2 text-sm text-slate-500 dark:text-slate-400">
-                    {item.description}
-                  </p>
-                  <div className="relative mt-5 h-1 w-10 rounded-full bg-violet-200 transition-all duration-300 group-hover:w-20 group-hover:bg-violet-600" />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* HERO SECTION */}
-        <section className="relative overflow-hidden rounded-3xl bg-[#100d25] text-white">
-          <div className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-violet-600/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-40 left-1/3 h-96 w-96 rounded-full bg-fuchsia-600/20 blur-3xl" />
-
-          <div className="relative px-5 pb-10 pt-12 sm:px-10 sm:pb-12 sm:pt-16 lg:px-14">
-            <div className="mx-auto max-w-4xl text-center">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-violet-200">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                Explore opportunities worldwide
-              </div>
-
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-                Find Your Next
-                <span className="mt-2 block bg-linear-to-r from-violet-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent">
-                  Career Opportunity
-                </span>
-              </h1>
-
-              <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
-                Discover remote, Gulf, European and international
-                opportunities. Find a role that matches your skills and
-                career goals.
-              </p>
-            </div>
-
-            {/* LARGE SEARCH BAR */}
-            <div className="relative mx-auto mt-10 max-w-6xl rounded-3xl border border-white/40 bg-white p-4 shadow-2xl shadow-black/20 sm:p-6">
-              <form
-                onSubmit={(event) => event.preventDefault()}
-                className="grid gap-4 lg:grid-cols-[1.2fr_1fr_auto]"
-              >
-                {/* JOB TITLE SEARCH */}
-                <div className="flex min-h-26.25 min-w-0 items-center gap-4 rounded-2xl border-2 border-slate-100 bg-slate-50 px-5 py-4 transition-all duration-300 focus-within:border-violet-500 focus-within:bg-white focus-within:shadow-lg focus-within:shadow-violet-500/10">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-2xl text-violet-700">
-                    ⌕
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <label htmlFor="job-keyword" className="block text-sm font-extrabold text-slate-800">
-                      What are you looking for?
-                    </label>
-                    <input
-                      id="job-keyword"
-                      type="text"
-                      value={keyword}
-                      onChange={(event) => setKeyword(event.target.value)}
-                      placeholder="Job title, skills or company"
-                      className="mt-2 w-full border-0 bg-transparent p-0 text-base text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
-                    />
-                  </div>
-                  {keyword && (
-                    <button
-                      type="button"
-                      onClick={() => setKeyword("")}
-                      aria-label="Clear job search"
-                      className="rounded-full px-2 text-xl text-slate-400 transition hover:rotate-90 hover:text-violet-600"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-
-                {/* LOCATION SEARCH */}
-                <div className="flex min-h-26.25 min-w-0 items-center gap-4 rounded-2xl border-2 border-slate-100 bg-slate-50 px-5 py-4 transition-all duration-300 focus-within:border-violet-500 focus-within:bg-white focus-within:shadow-lg focus-within:shadow-violet-500/10">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-fuchsia-100 text-2xl text-fuchsia-700">
-                    ⌖
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <label htmlFor="job-location" className="block text-sm font-extrabold text-slate-800">
-                      Where do you want to work?
-                    </label>
-                    <input
-                      id="job-location"
-                      type="text"
-                      value={location}
-                      onChange={(event) => {
-                        setLocation(event.target.value);
-                        setCountry("");
-                      }}
-                      placeholder="City, country or Remote"
-                      className="mt-2 w-full border-0 bg-transparent p-0 text-base text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
-                    />
-                  </div>
-                  {location && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLocation("");
-                        setCountry("");
-                      }}
-                      aria-label="Clear location"
-                      className="rounded-full px-2 text-xl text-slate-400 transition hover:rotate-90 hover:text-violet-600"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-
-                {/* SEARCH BUTTON */}
-                <button
-                  type="submit"
-                  className="group flex min-h-26.25 items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-8 py-5 text-base font-extrabold text-white shadow-xl shadow-violet-500/25 transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02] hover:shadow-2xl hover:shadow-violet-500/30 active:translate-y-0 active:scale-95"
-                >
-                  <span>Search Jobs</span>
-                  <span className="text-xl transition-transform duration-300 group-hover:translate-x-2">→</span>
-                </button>
-              </form>
-
-              {/* POPULAR SEARCHES */}
-              <div className="mt-5 flex flex-wrap items-center gap-3 px-1">
-                <span className="text-xs font-bold text-slate-400">Popular searches:</span>
-                {["React Developer", "Frontend Developer", "UI/UX Designer", "Data Analyst"].map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setKeyword(item)}
-                    className="rounded-full border border-violet-100 bg-violet-50 px-4 py-2 text-xs font-bold text-violet-700 transition-all duration-300 hover:-translate-y-1 hover:border-violet-400 hover:bg-violet-600 hover:text-white hover:shadow-lg hover:shadow-violet-500/20 active:scale-95"
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-wrap justify-center gap-5 text-xs font-medium text-slate-300 sm:gap-8">
-              <span>🌍 Global opportunities</span>
-              <span>💻 Remote-friendly roles</span>
-              <span>🚀 Career growth</span>
-            </div>
-          </div>
-        </section>
-
-        {/* POPULAR DESTINATIONS */}
-        <section className="mt-12">
-          <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">
-              Explore by destination
-            </p>
-            <h2 className="mt-2 text-2xl font-extrabold">Popular Job Destinations</h2>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              Select a country to explore opportunities there.
-            </p>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-3">
-            {/* GULF COUNTRIES */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/3">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">🌆</span>
-                <div>
-                  <h3 className="font-bold">Gulf Countries</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Middle East opportunities</p>
-                </div>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {gulfCountries.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => selectCountry(item)}
-                    className={`rounded-full border px-3 py-2 text-xs font-semibold transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
-                      country === item
-                        ? "border-violet-600 bg-violet-600 text-white"
-                        : "border-slate-200 text-slate-600 hover:border-violet-400 hover:bg-violet-50 hover:text-violet-600 dark:border-white/10 dark:text-slate-300"
-                    }`}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* EUROPE */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/3">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">🇪🇺</span>
-                <div>
-                  <h3 className="font-bold">Europe</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Discover European jobs</p>
-                </div>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {europeanCountries.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => selectCountry(item)}
-                    className={`rounded-full border px-3 py-2 text-xs font-semibold transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
-                      country === item
-                        ? "border-violet-600 bg-violet-600 text-white"
-                        : "border-slate-200 text-slate-600 hover:border-violet-400 hover:bg-violet-50 hover:text-violet-600 dark:border-white/10 dark:text-slate-300"
-                    }`}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* OTHER COUNTRIES */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/3">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">🌎</span>
-                <div>
-                  <h3 className="font-bold">Other Countries</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">International opportunities</p>
-                </div>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {internationalCountries.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => selectCountry(item)}
-                    className={`rounded-full border px-3 py-2 text-xs font-semibold transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
-                      country === item
-                        ? "border-violet-600 bg-violet-600 text-white"
-                        : "border-slate-200 text-slate-600 hover:border-violet-400 hover:bg-violet-50 hover:text-violet-600 dark:border-white/10 dark:text-slate-300"
-                    }`}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* JOB RESULTS */}
-        <section className="mt-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">Find your next role</p>
-              <h2 className="mt-2 text-2xl font-extrabold">
-                {category === "All Jobs" ? "Latest Opportunities" : category}
-              </h2>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                {filteredJobs.length} opportunities found
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowFilters(!showFilters)}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold transition-all duration-300 hover:-translate-y-1 hover:border-violet-400 hover:text-violet-600 dark:border-white/10 dark:bg-white/3"
-            >
-              ⚙ {showFilters ? "Hide Filters" : "Filters"}
-            </button>
-          </div>
-
-          {/* FILTERS */}
-          {showFilters && (
-            <div className="mt-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10 dark:bg-white/3">
-              <div>
-                <label htmlFor="country-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Country
-                </label>
-                <select
-                  id="country-filter"
-                  value={country}
-                  onChange={(event) => {
-                    if (event.target.value) selectCountry(event.target.value);
-                    else setCountry("");
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-violet-500 dark:border-white/10 dark:bg-[#151321]"
-                >
-                  <option value="">All countries</option>
-                  <option value="India">India</option>
-                  {gulfCountries.map((item) => <option key={item} value={item}>{item}</option>)}
-                  {europeanCountries.map((item) => <option key={item} value={item}>{item}</option>)}
-                  {internationalCountries.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="work-mode-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Work mode
-                </label>
-                <select
-                  id="work-mode-filter"
-                  value={workMode}
-                  onChange={(event) => setWorkMode(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-violet-500 dark:border-white/10 dark:bg-[#151321]"
-                >
-                  <option value="">All work modes</option>
-                  <option value="Remote">Remote</option>
-                  <option value="Hybrid">Hybrid</option>
-                  <option value="On-site">On-site</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="employment-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Employment type
-                </label>
-                <select
-                  id="employment-filter"
-                  value={employmentType}
-                  onChange={(event) => setEmploymentType(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-violet-500 dark:border-white/10 dark:bg-[#151321]"
-                >
-                  <option value="">All employment types</option>
-                  <option value="Full-time">Full-time</option>
-                  <option value="Part-time">Part-time</option>
-                  <option value="Contract">Contract</option>
-                  <option value="Internship">Internship</option>
-                  <option value="Freelance">Freelance</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="experience-filter" className="mb-2 block text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Experience level
-                </label>
-                <select
-                  id="experience-filter"
-                  value={experience}
-                  onChange={(event) => setExperience(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-violet-500 dark:border-white/10 dark:bg-[#151321]"
-                >
-                  <option value="">All experience levels</option>
-                  <option value="Entry level">Entry level</option>
-                  <option value="Mid level">Mid level</option>
-                  <option value="Senior level">Senior level</option>
-                  <option value="Internship">Internship</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2 lg:col-span-4">
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  className="text-sm font-semibold text-violet-600 transition hover:text-fuchsia-600"
-                >
-                  Clear all filters
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* JOB CARDS OR EMPTY STATE */}
-          <div className="mt-6 space-y-4">
-            {filteredJobs.length > 0 ? (
-              filteredJobs.map((job) => (
-                <article
-                  key={job.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-violet-300 hover:shadow-lg hover:shadow-violet-500/5 sm:p-6 dark:border-white/10 dark:bg-white/3"
-                >
-                  <div className="flex flex-col justify-between gap-5 sm:flex-row">
-                    <div className="min-w-0">
-                      <h3 className="text-lg font-bold">{job.title}</h3>
-                      <p className="mt-1 text-sm font-medium text-violet-600">{job.company}</p>
-                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span>📍 {job.location}</span>
-                        <span>🌐 {job.workMode}</span>
-                        <span>💼 {job.employmentType}</span>
-                        <span>🎯 {job.experience}</span>
-                      </div>
-                      <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">{job.description}</p>
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {job.skills.map((skill) => (
-                          <span key={skill} className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 flex-col items-start justify-between gap-4 sm:items-end">
-                      {job.salary && (
-                        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{job.salary}</span>
-                      )}
-                      <a
-                        href={job.applyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-500/20"
-                      >
-                        Apply Now →
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              ))
-            ) : (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center dark:border-white/15 dark:bg-white/3">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50 text-3xl dark:bg-violet-500/10">
-                  🔎
-                </div>
-                <h3 className="mt-5 text-lg font-bold">
-                  {hasActiveFilters ? "No matching jobs found" : "Your next opportunity starts here"}
-                </h3>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
-                  {hasActiveFilters
-                    ? "Try changing your search or removing some filters to explore more opportunities."
-                    : "Job listings will appear here once a live job source is connected. You can already explore destinations and prepare your search."}
-                </p>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearSearch}
-                    className="mt-5 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-violet-700"
-                  >
-                    Clear Search
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* BOTTOM SECTION */}
-        <section className="mt-12 overflow-hidden rounded-3xl bg-linear-to-r from-violet-700 to-fuchsia-700 p-6 text-white sm:p-9">
-          <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-200">
-                Your career journey
-              </p>
-              <h2 className="mt-2 text-2xl font-extrabold">
-                Find opportunities beyond borders.
-              </h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100">
-                Explore global career possibilities and discover roles
-                that match your skills, experience and ambitions.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                clearSearch();
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="shrink-0 rounded-xl bg-white px-5 py-3 text-sm font-bold text-violet-700 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:bg-violet-50 active:scale-95"
-            >
-              Explore Jobs →
-            </button>
-          </div>
-        </section>
-      </main>
     </div>
   );
 }
+
+function Bookmark({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="M16 16l5 5" />
+    </svg>
+  );
+}
+
+function LocationIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1116 0z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  );
+}
+
+export default function Jobs() {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [keyword, setKeyword] = useState("");
+  const [location, setLocation] = useState("");
+
+  const [activeTab, setActiveTab] = useState("All Jobs");
+  const [employmentType, setEmploymentType] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+  const [worldwide, setWorldwide] = useState(false);
+
+  const [selectedId, setSelectedId] = useState("");
+  const [savedJobs, setSavedJobs] = useState<string[]>([]);
+
+  const [page, setPage] = useState(1);
+  const [mobileDetails, setMobileDetails] = useState(false);
+
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchJobs() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const { data, error } = await supabase
+          .from("hcv_jobs")
+          .select(`
+            id,
+            source,
+            job_title,
+            employer_name,
+            employer_logo,
+            job_description,
+            job_location,
+            job_city,
+            job_country,
+            job_is_remote,
+            job_employment_type,
+            job_min_salary,
+            job_max_salary,
+            job_salary_currency,
+            job_salary_period,
+            job_apply_link,
+            job_posted_at,
+            job_expires_at,
+            created_at
+          `)
+          .eq("is_active", true)
+          .or(
+            `job_expires_at.is.null,job_expires_at.gt.${new Date().toISOString()}`
+          )
+          .order("job_posted_at", {
+            ascending: false,
+            nullsFirst: false,
+          })
+          .order("created_at", {
+            ascending: false,
+          })
+          .limit(500);
+
+        if (error) throw error;
+
+        if (!cancelled) {
+          setJobs((data || []) as Job[]);
+        }
+      } catch (err) {
+        console.error("Unable to load jobs", err);
+
+        if (!cancelled) {
+          setError("We couldn't load jobs right now.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchJobs();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [retry]);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("hammercv-saved-jobs") || "[]"
+      );
+
+      if (Array.isArray(saved)) {
+        setSavedJobs(
+          saved.filter((id) => typeof id === "string")
+        );
+      }
+    } catch {
+      setSavedJobs([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    setPage(1);
+    setSelectedId("");
+    setMobileDetails(false);
+  }, [
+    keyword,
+    location,
+    activeTab,
+    employmentType,
+    dateFilter,
+    worldwide,
+  ]);
+
+  function toggleSave(id: string) {
+    const updated = savedJobs.includes(id)
+      ? savedJobs.filter((item) => item !== id)
+      : [...savedJobs, id];
+
+    setSavedJobs(updated);
+
+    try {
+      localStorage.setItem(
+        "hammercv-saved-jobs",
+        JSON.stringify(updated)
+      );
+    } catch {
+      // Saved for this session if local storage is unavailable.
+    }
+
+    if (activeTab === "Saved") {
+      setPage(1);
+      setMobileDetails(false);
+    }
+  }
+
+  function clearFilters() {
+    setKeyword("");
+    setLocation("");
+    setEmploymentType("");
+    setDateFilter("");
+    setWorldwide(false);
+    setActiveTab("All Jobs");
+    setPage(1);
+    setSelectedId("");
+    setMobileDetails(false);
+  }
+
+  function isGulf(job: Job) {
+    return Object.prototype.hasOwnProperty.call(
+      gulfCountries,
+      job.job_country?.toUpperCase() || ""
+    );
+  }
+
+  function normalizeType(type: string | null) {
+    return (type || "")
+      .toLowerCase()
+      .replace(/[\s_-]/g, "");
+  }
+
+  const matchingJobs = jobs.filter((job) => {
+    const searchText = [
+      job.job_title,
+      job.employer_name,
+      job.job_description,
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const locationText = [
+      getLocation(job),
+      job.job_location,
+      job.job_city,
+      job.job_country,
+      job.job_country === "AE" ? "UAE" : "",
+      job.job_is_remote ? "Remote" : "",
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const words = keyword
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (!words.every((word) => searchText.includes(word))) {
+      return false;
+    }
+
+    if (!locationText.includes(location.trim().toLowerCase())) {
+      return false;
+    }
+
+    if (
+      employmentType &&
+      normalizeType(job.job_employment_type) !== employmentType
+    ) {
+      return false;
+    }
+
+    if (dateFilter) {
+      if (!job.job_posted_at) return false;
+
+      const posted = new Date(job.job_posted_at).getTime();
+
+      if (
+        !Number.isFinite(posted) ||
+        Date.now() - posted > Number(dateFilter) * 86400000
+      ) {
+        return false;
+      }
+    }
+
+    if (
+      worldwide &&
+      (!job.job_is_remote ||
+        job.job_location?.trim().toLowerCase() !== "worldwide")
+    ) {
+      return false;
+    }
+
+    return true;
+  });
+
+  const tabCounts: Record<string, number> = {
+    "All Jobs": matchingJobs.length,
+    Remote: matchingJobs.filter((job) => job.job_is_remote).length,
+    "Gulf Jobs": matchingJobs.filter(isGulf).length,
+    Saved: matchingJobs.filter((job) =>
+      savedJobs.includes(job.id)
+    ).length,
+  };
+
+  const filteredJobs = matchingJobs.filter((job) => {
+    if (activeTab === "Remote") return job.job_is_remote;
+    if (activeTab === "Gulf Jobs") return isGulf(job);
+    if (activeTab === "Saved") return savedJobs.includes(job.id);
+
+    return true;
+  });
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredJobs.length / PAGE_SIZE)
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  const visibleJobs = filteredJobs.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const selectedJob =
+    visibleJobs.find((job) => job.id === selectedId) ||
+    visibleJobs[0];
+
+  function selectJob(job: Job) {
+    setSelectedId(job.id);
+
+    if (window.innerWidth <= 800) {
+      setMobileDetails(true);
+
+      window.setTimeout(() => {
+        document.getElementById("hc-details")?.focus();
+      }, 50);
+    }
+  }
+
+  function changePage(nextPage: number) {
+    setPage(nextPage);
+    setSelectedId("");
+    setMobileDetails(false);
+
+    document.getElementById("hc-results")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  function renderJobDetails(job: Job) {
+    const saved = savedJobs.includes(job.id);
+    const salary = getSalary(job);
+    const safeApply = isSafeLink(job.job_apply_link);
+
+    return (
+      <article
+        className="hc-details-content"
+        key={job.id}
+      >
+        <div className="hc-company-row">
+          <CompanyLogo job={job} />
+
+          <div>
+            <strong>
+              {job.employer_name || "Company"}
+            </strong>
+
+            <div className="hc-muted">
+              {getLocation(job)}
+            </div>
+          </div>
+        </div>
+
+        <h2>{job.job_title}</h2>
+
+        <div className="hc-badges">
+          {job.job_is_remote && (
+            <span className="hc-badge hc-remote">
+              Remote
+            </span>
+          )}
+
+          {job.job_employment_type && (
+            <span className="hc-badge">
+              {job.job_employment_type.replace(/_/g, " ")}
+            </span>
+          )}
+
+          {salary && (
+            <span className="hc-badge hc-salary">
+              {salary}
+            </span>
+          )}
+        </div>
+
+        <div className="hc-actions">
+          {safeApply && (
+            <a
+              className="hc-primary hc-apply"
+              href={job.job_apply_link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Apply now
+              <span aria-hidden="true">↗</span>
+            </a>
+          )}
+
+          <button
+            className={`hc-save-large ${saved ? "hc-saved" : ""}`}
+            onClick={() => toggleSave(job.id)}
+            aria-pressed={saved}
+          >
+            <Bookmark filled={saved} />
+            {saved ? "Saved" : "Save job"}
+          </button>
+        </div>
+
+        <div className="hc-source">
+          {getPostedDate(job.job_posted_at)}
+
+          <span> · </span>
+
+          {safeApply ? (
+            <a
+              href={job.job_apply_link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Source: {sourceNames[job.source] || job.source}
+            </a>
+          ) : (
+            <span>{sourceNames[job.source] || job.source}</span>
+          )}
+        </div>
+
+        <hr />
+
+        <h3>Job details</h3>
+
+        <div className="hc-info-grid">
+          <div>
+            <small>Location</small>
+            <strong>{getLocation(job)}</strong>
+          </div>
+
+          <div>
+            <small>Employment type</small>
+            <strong>
+              {job.job_employment_type?.replace(/_/g, " ") ||
+                "See job listing"}
+            </strong>
+          </div>
+
+          <div>
+            <small>Work arrangement</small>
+            <strong>
+              {job.job_is_remote
+                ? "Remote"
+                : "See job listing"}
+            </strong>
+          </div>
+
+          {salary && (
+            <div>
+              <small>Salary</small>
+              <strong>{salary}</strong>
+            </div>
+          )}
+        </div>
+
+        {job.job_is_remote && (
+          <div className="hc-notice">
+            Check the employer's location and timezone
+            requirements before applying.
+          </div>
+        )}
+
+        <hr />
+
+        <h3>Full job description</h3>
+
+        <div className="hc-description">
+          {job.job_description
+            ?.replace(/<[^>]*>/g, " ")
+            .replace(/&amp;/g, "&")
+            .replace(/&nbsp;/g, " ")
+            .replace(/&#39;/g, "'")
+            .replace(/&quot;/g, '"') ||
+            "Open the original listing to view the full job description."}
+        </div>
+
+        {safeApply && (
+          <a
+            className="hc-primary hc-apply hc-bottom-apply"
+            href={job.job_apply_link}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Apply now ↗
+          </a>
+        )}
+      </article>
+    );
+  }
+
+  return (
+    <main className="hc-jobs">
+      <style>{styles}</style>
+
+      <section className="hc-hero">
+        <div className="hc-container">
+          <div className="hc-heading">
+            <span className="hc-eyebrow">
+              HAMMERCV JOBS
+            </span>
+
+            <h1>
+              Find your next <em>opportunity.</em>
+            </h1>
+
+            <p>
+              Discover remote careers and jobs across the Gulf.
+            </p>
+          </div>
+
+          <form
+            className="hc-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+
+              document
+                .getElementById("hc-results")
+                ?.scrollIntoView({
+                  behavior: "smooth",
+                });
+            }}
+          >
+            <label className="hc-search-field">
+              <SearchIcon />
+
+              <input
+                type="search"
+                placeholder="Job title, keywords or company"
+                aria-label="Job title, keywords or company"
+                value={keyword}
+                onChange={(event) =>
+                  setKeyword(event.target.value)
+                }
+              />
+            </label>
+
+            <label className="hc-search-field">
+              <LocationIcon />
+
+              <input
+                type="search"
+                placeholder="City, country or remote"
+                aria-label="Location"
+                value={location}
+                onChange={(event) =>
+                  setLocation(event.target.value)
+                }
+              />
+            </label>
+
+            <button className="hc-primary" type="submit">
+              Find jobs
+            </button>
+          </form>
+
+          <div className="hc-popular">
+            <span>Try searching</span>
+
+            {["Software", "Marketing", "Sales", "Writer"].map(
+              (item) => (
+                <button
+                  key={item}
+                  onClick={() => {
+                    clearFilters();
+                    setKeyword(item);
+                  }}
+                >
+                  {item}
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="hc-container" id="hc-results">
+        <nav className="hc-tabs" aria-label="Job categories">
+          {tabs.map((tab) => (
+            <button
+              key={tab}
+              className={activeTab === tab ? "hc-active" : ""}
+              aria-pressed={activeTab === tab}
+              onClick={() => setActiveTab(tab)}
+            >
+              {tab}
+              <span>{tabCounts[tab]}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="hc-filters">
+          <select
+            aria-label="Job type"
+            value={employmentType}
+            onChange={(event) =>
+              setEmploymentType(event.target.value)
+            }
+          >
+            <option value="">Job type</option>
+            <option value="fulltime">Full-time</option>
+            <option value="parttime">Part-time</option>
+            <option value="contractor">Contractor</option>
+            <option value="contract">Contract</option>
+            <option value="intern">Internship</option>
+            <option value="freelance">Freelance</option>
+          </select>
+
+          <select
+            aria-label="Date posted"
+            value={dateFilter}
+            onChange={(event) =>
+              setDateFilter(event.target.value)
+            }
+          >
+            <option value="">Date posted</option>
+            <option value="1">Last 24 hours</option>
+            <option value="3">Last 3 days</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+
+          <button
+            className={`hc-filter-button ${
+              worldwide ? "hc-filter-active" : ""
+            }`}
+            aria-pressed={worldwide}
+            onClick={() => setWorldwide(!worldwide)}
+          >
+            Worldwide remote
+          </button>
+
+          <button className="hc-clear" onClick={clearFilters}>
+            Clear filters
+          </button>
+        </div>
+
+        <div className="hc-result-summary" aria-live="polite">
+          <div>
+            <h2>
+              {activeTab === "All Jobs"
+                ? "Explore jobs"
+                : activeTab === "Saved"
+                  ? "Saved jobs"
+                  : activeTab}
+            </h2>
+
+            <p>
+              {loading
+                ? "Finding opportunities..."
+                : `${filteredJobs.length} jobs found`}
+            </p>
+          </div>
+
+          <span>Newest first</span>
+        </div>
+
+        {loading ? (
+          <div className="hc-loading">
+            {[1, 2, 3, 4].map((item) => (
+              <div key={item} className="hc-skeleton" />
+            ))}
+          </div>
+        ) : error ? (
+          <section className="hc-empty">
+            <h2>Something went wrong</h2>
+            <p>{error}</p>
+
+            <button
+              className="hc-primary"
+              onClick={() => setRetry((value) => value + 1)}
+            >
+              Try again
+            </button>
+          </section>
+        ) : filteredJobs.length === 0 ? (
+          <section className="hc-empty">
+            <div className="hc-empty-icon">
+              <SearchIcon />
+            </div>
+
+            <h2>
+              {activeTab === "Saved" && savedJobs.length === 0
+                ? "No saved jobs yet"
+                : "No matching jobs"}
+            </h2>
+
+            <p>
+              {activeTab === "Saved" && savedJobs.length === 0
+                ? "Use the bookmark icon to save jobs on this device."
+                : "Try another keyword or remove a filter."}
+            </p>
+
+            <button className="hc-primary" onClick={clearFilters}>
+              Explore all jobs
+            </button>
+          </section>
+        ) : (
+          <div
+            className={`hc-layout ${
+              mobileDetails ? "hc-show-details" : ""
+            }`}
+          >
+            <div className="hc-list">
+              {visibleJobs.map((job, index) => {
+                const saved = savedJobs.includes(job.id);
+                const salary = getSalary(job);
+
+                return (
+                  <article
+                    key={job.id}
+                    className={`hc-card ${
+                      selectedJob?.id === job.id
+                        ? "hc-selected"
+                        : ""
+                    }`}
+                    style={{
+                      animationDelay: `${index * 35}ms`,
+                    }}
+                  >
+                    <button
+                      className="hc-card-main"
+                      onClick={() => selectJob(job)}
+                      aria-pressed={selectedJob?.id === job.id}
+                    >
+                      <div className="hc-company-row">
+                        <CompanyLogo job={job} />
+
+                        <div>
+                          <div className="hc-company">
+                            {job.employer_name || "Company"}
+                          </div>
+
+                          <div className="hc-posted">
+                            {getPostedDate(job.job_posted_at)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <h3>{job.job_title}</h3>
+
+                      <div className="hc-location">
+                        <LocationIcon />
+                        <span>{getLocation(job)}</span>
+                      </div>
+
+                      <div className="hc-badges">
+                        {job.job_is_remote && (
+                          <span className="hc-badge hc-remote">
+                            Remote
+                          </span>
+                        )}
+
+                        {job.job_employment_type && (
+                          <span className="hc-badge">
+                            {job.job_employment_type.replace(
+                              /_/g,
+                              " "
+                            )}
+                          </span>
+                        )}
+
+                        {salary && (
+                          <span className="hc-badge hc-salary">
+                            {salary}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+
+                    <button
+                      className={`hc-bookmark ${
+                        saved ? "hc-saved" : ""
+                      }`}
+                      onClick={() => toggleSave(job.id)}
+                      aria-label={
+                        saved
+                          ? `Unsave ${job.job_title}`
+                          : `Save ${job.job_title}`
+                      }
+                      aria-pressed={saved}
+                    >
+                      <Bookmark filled={saved} />
+                    </button>
+
+                    <div className="hc-card-footer">
+                      {isSafeLink(job.job_apply_link) ? (
+                        <a
+                          href={job.job_apply_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {sourceNames[job.source] || job.source}
+                        </a>
+                      ) : (
+                        <span>{sourceNames[job.source] || job.source}</span>
+                      )}
+
+                      <button onClick={() => selectJob(job)}>
+                        View details →
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+
+              {totalPages > 1 && (
+                <div className="hc-pagination">
+                  <button
+                    disabled={currentPage === 1}
+                    onClick={() => changePage(currentPage - 1)}
+                  >
+                    ← Previous
+                  </button>
+
+                  <span>
+                    {currentPage} / {totalPages}
+                  </span>
+
+                  <button
+                    disabled={currentPage === totalPages}
+                    onClick={() => changePage(currentPage + 1)}
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {selectedJob && (
+              <aside
+                className="hc-details"
+                id="hc-details"
+                tabIndex={-1}
+              >
+                <button
+                  className="hc-back"
+                  onClick={() => setMobileDetails(false)}
+                >
+                  ← Back to jobs
+                </button>
+
+                {renderJobDetails(selectedJob)}
+              </aside>
+            )}
+          </div>
+        )}
+
+        <div className="hc-attribution">
+          Job listings provided by{" "}
+          <a href="https://remotive.com" target="_blank" rel="noreferrer">
+            Remotive
+          </a>
+          ,{" "}
+          <a href="https://himalayas.app" target="_blank" rel="noreferrer">
+            Himalayas
+          </a>{" "}
+          and JSearch.
+        </div>
+      </div>
+    </main>
+  );
+}
+
+const styles = `
+.hc-jobs {
+  --blue: #1756c5;
+  --blue-dark: #103f99;
+  --ink: #14243b;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --surface: #ffffff;
+  min-height: 100vh;
+  background: #f7f9fc;
+  color: var(--ink);
+  font-family: Inter, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.hc-jobs *,
+.hc-jobs *::before,
+.hc-jobs *::after {
+  box-sizing: border-box;
+}
+
+.hc-jobs button,
+.hc-jobs input,
+.hc-jobs select {
+  font: inherit;
+}
+
+.hc-jobs button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+.hc-jobs button:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+.hc-jobs button:focus-visible,
+.hc-jobs a:focus-visible,
+.hc-jobs select:focus-visible {
+  outline: 3px solid #85b5ff;
+  outline-offset: 4px;
+}
+
+.hc-jobs a {
+  color: var(--blue);
+}
+
+.hc-jobs h1,
+.hc-jobs h2,
+.hc-jobs h3,
+.hc-jobs p {
+  margin: 0;
+}
+
+.hc-container {
+  width: min(1160px, calc(100% - 40px));
+  margin: auto;
+}
+
+.hc-hero {
+  background:
+    radial-gradient(
+      ellipse at 15% 0%,
+      #e7f0ff 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 95% 90%,
+      #edf4ff 0%,
+      transparent 50%
+    ),
+    #fff;
+  padding: 54px 0 35px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hc-heading {
+  text-align: center;
+  animation: hcEnter .5s ease both;
+}
+
+.hc-eyebrow {
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+}
+
+.hc-heading h1 {
+  margin: 9px 0 10px;
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 800;
+  letter-spacing: -1.7px;
+  line-height: 1.17;
+}
+
+.hc-heading em {
+  color: var(--blue);
+  font-style: normal;
+}
+
+.hc-heading p {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.hc-search {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  align-items: center;
+  max-width: 970px;
+  margin: 30px auto 0;
+  padding: 8px;
+  background: white;
+  border: 1px solid #cfdaeb;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(29, 61, 110, .08);
+  transition: border-color .2s, box-shadow .2s;
+  animation: hcEnter .55s .1s ease both;
+}
+
+.hc-search:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px #e0ebff;
+}
+
+.hc-search-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  min-width: 0;
+  color: #52637b;
+}
+
+.hc-search-field:first-child {
+  border-right: 1px solid var(--line);
+}
+
+.hc-search-field svg {
+  flex-shrink: 0;
+}
+
+.hc-search-field input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  color: var(--ink);
+}
+
+.hc-search-field input::placeholder {
+  color: #718096;
+}
+
+.hc-jobs .hc-primary {
+  background: var(--blue);
+  color: #fff;
+  padding: 14px 28px;
+  border-radius: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+  transition: background .2s, transform .2s, box-shadow .2s;
+}
+
+.hc-jobs .hc-primary:hover {
+  background: var(--blue-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px #1756c530;
+}
+
+.hc-jobs .hc-primary:active {
+  transform: scale(.98);
+}
+
+.hc-popular {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 19px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hc-popular button {
+  color: var(--blue);
+  padding: 3px 6px;
+  font-weight: 500;
+}
+
+.hc-popular button:hover {
+  text-decoration: underline;
+}
+
+#hc-results {
+  scroll-margin-top: 90px;
+}
+
+.hc-tabs {
+  display: flex;
+  gap: 32px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hc-tabs button {
+  position: relative;
+  padding: 22px 2px 17px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color .2s;
+}
+
+.hc-tabs button span {
+  background: #e9edf3;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.hc-tabs button.hc-active {
+  color: var(--blue);
+}
+
+.hc-tabs button.hc-active span {
+  background: #e0ebff;
+}
+
+.hc-tabs button::after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--blue);
+  border-radius: 4px;
+  transform: scaleX(0);
+  transition: transform .25s ease;
+}
+
+.hc-tabs button.hc-active::after {
+  transform: scaleX(1);
+}
+
+.hc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 22px;
+}
+
+.hc-filters select,
+.hc-filters .hc-filter-button {
+  background: white;
+  border: 1px solid #dce3ed;
+  border-radius: 25px;
+  color: #36465d;
+  font-size: 14px;
+  padding: 10px 17px;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.hc-filters select:hover,
+.hc-filters .hc-filter-button:hover {
+  border-color: var(--blue);
+}
+
+.hc-filters .hc-filter-active {
+  background: #eaf1ff;
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.hc-filters .hc-clear {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px;
+}
+
+.hc-result-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28px 0 18px;
+}
+
+.hc-result-summary h2 {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -.5px;
+}
+
+.hc-result-summary p,
+.hc-result-summary > span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.hc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  gap: 23px;
+  align-items: start;
+}
+
+.hc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hc-card {
+  position: relative;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  animation: hcEnter .35s ease backwards;
+  overflow: hidden;
+}
+
+.hc-card:hover {
+  border-color: #93b4ed;
+  box-shadow: 0 8px 22px rgba(30, 64, 114, .07);
+  transform: translateY(-2px);
+}
+
+.hc-card.hc-selected {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+
+.hc-card-main {
+  width: 100%;
+  padding: 21px 22px 15px;
+  text-align: left;
+  display: block;
+}
+
+.hc-company-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hc-card .hc-company-row {
+  padding-right: 44px;
+}
+
+.hc-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #edf3ff;
+  color: var(--blue);
+  border: 1px solid #e2e9f5;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.hc-logo img {
+  padding: 4px;
+  background: white;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+
+.hc-company {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hc-posted,
+.hc-muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hc-card-main h3 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+  color: var(--ink);
+  margin: 15px 0 7px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.hc-card:hover h3 {
+  color: var(--blue);
+}
+
+.hc-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #5e6e84;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.hc-location svg {
+  width: 16px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.hc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.hc-badge {
+  background: #f0f3f7;
+  color: #475569;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.hc-remote {
+  background: #e5f7ed;
+  color: #087747;
+}
+
+.hc-salary {
+  background: #edf3ff;
+  color: #174aa5;
+}
+
+.hc-jobs .hc-bookmark {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 20px;
+  right: 18px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  color: #64748b;
+  transition: all .2s;
+}
+
+.hc-jobs .hc-bookmark:hover {
+  background: #edf3ff;
+  color: var(--blue);
+  transform: scale(1.12);
+}
+
+.hc-jobs .hc-saved {
+  color: var(--blue);
+  background: #edf3ff;
+}
+
+.hc-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 22px;
+  padding: 13px 0;
+  border-top: 1px solid #edf0f5;
+  font-size: 13px;
+}
+
+.hc-card-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.hc-card-footer a:hover {
+  text-decoration: underline;
+}
+
+.hc-card-footer button {
+  color: var(--blue);
+  font-weight: 600;
+  padding: 4px 0;
+}
+
+.hc-details {
+  position: sticky;
+  top: 85px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #dbe3ef transparent;
+  min-width: 0;
+  outline: none;
+}
+
+.hc-details-content {
+  padding: 30px;
+  animation: hcSlide .3s ease both;
+  overflow-wrap: anywhere;
+}
+
+.hc-details-content .hc-logo {
+  width: 52px;
+  height: 52px;
+}
+
+.hc-details-content h2 {
+  margin-top: 22px;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -.6px;
+  line-height: 1.3;
+}
+
+.hc-details-content h3 {
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+
+.hc-actions {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.hc-apply,
+.hc-save-large {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hc-jobs .hc-save-large {
+  border: 1px solid #d7e0ec;
+  padding: 12px 19px;
+  border-radius: 11px;
+  font-weight: 600;
+  transition: all .2s;
+}
+
+.hc-jobs .hc-save-large:hover {
+  background: #eef4ff;
+  border-color: #9cbcf2;
+}
+
+.hc-source {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hc-source a {
+  text-decoration: none;
+}
+
+.hc-source a:hover {
+  text-decoration: underline;
+}
+
+.hc-details hr {
+  margin: 25px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+.hc-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.hc-info-grid small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.hc-info-grid strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hc-description {
+  white-space: pre-line;
+  color: #43536a;
+  line-height: 1.85;
+  font-size: 15px;
+}
+
+.hc-notice {
+  padding: 13px 16px;
+  background: #eff5ff;
+  color: #31578e;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-top: 20px;
+}
+
+.hc-bottom-apply {
+  margin-top: 25px;
+}
+
+.hc-back {
+  display: none;
+}
+
+.hc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 0;
+  font-size: 14px;
+}
+
+.hc-pagination button {
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.hc-pagination button:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+
+.hc-empty {
+  text-align: center;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 18px;
+  padding: 70px 20px;
+}
+
+.hc-empty h2 {
+  margin-bottom: 10px;
+  font-size: 23px;
+}
+
+.hc-empty p {
+  color: var(--muted);
+  margin-bottom: 22px;
+}
+
+.hc-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #eaf1ff;
+  color: var(--blue);
+  margin: 0 auto 18px;
+}
+
+.hc-loading {
+  display: grid;
+  gap: 15px;
+}
+
+.hc-skeleton {
+  height: 185px;
+  border-radius: 16px;
+  background: linear-gradient(
+    90deg,
+    #eaf0f7 25%,
+    #f7f9fc 50%,
+    #eaf0f7 75%
+  );
+  background-size: 200% 100%;
+  animation: hcShimmer 1.5s infinite;
+}
+
+.hc-attribution {
+  text-align: center;
+  padding: 35px 0 45px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@keyframes hcEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hcSlide {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hcShimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 800px) {
+  .hc-container {
+    width: calc(100% - 28px);
+  }
+
+  .hc-hero {
+    padding: 32px 0 25px;
+  }
+
+  .hc-heading h1 {
+    font-size: 32px;
+    letter-spacing: -1px;
+  }
+
+  .hc-heading p {
+    font-size: 14px;
+  }
+
+  .hc-search {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 10px;
+    margin-top: 22px;
+  }
+
+  .hc-search-field {
+    padding: 0 10px;
+  }
+
+  .hc-search-field:first-child {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hc-search-field input {
+    font-size: 16px;
+  }
+
+  .hc-search .hc-primary {
+    width: 100%;
+  }
+
+  .hc-popular {
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .hc-popular > span {
+    display: none;
+  }
+
+  .hc-tabs {
+    gap: 22px;
+  }
+
+  .hc-tabs button {
+    font-size: 14px;
+  }
+
+  .hc-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-top: 15px;
+    padding-bottom: 6px;
+  }
+
+  .hc-filters > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .hc-filters select,
+  .hc-filters .hc-filter-button {
+    font-size: 13px;
+    padding: 9px 13px;
+  }
+
+  .hc-layout {
+    display: block;
+  }
+
+  .hc-card.hc-selected {
+    border-color: var(--line);
+    box-shadow: none;
+  }
+
+  .hc-card-main {
+    padding: 18px;
+  }
+
+  .hc-card-main h3 {
+    font-size: 17px;
+  }
+
+  .hc-details {
+    display: none;
+    position: static;
+    max-height: none;
+  }
+
+  .hc-show-details .hc-details {
+    display: block;
+  }
+
+  .hc-show-details .hc-list {
+    display: none;
+  }
+
+  .hc-details-content {
+    padding: 20px;
+  }
+
+  .hc-details-content h2 {
+    font-size: 23px;
+  }
+
+  .hc-jobs .hc-back {
+    display: block;
+    color: var(--blue);
+    font-weight: 600;
+    padding: 18px 20px;
+    width: 100%;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hc-result-summary {
+    margin: 20px 0 14px;
+  }
+
+  .hc-result-summary h2 {
+    font-size: 20px;
+  }
+
+  .hc-result-summary > span {
+    font-size: 12px;
+  }
+
+  .hc-actions .hc-apply {
+    flex: 1;
+    padding: 13px 16px;
+  }
+
+  .hc-jobs .hc-save-large {
+    padding: 12px;
+  }
+
+  .hc-card-footer {
+    margin: 0 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .hc-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hc-actions {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-jobs *,
+  .hc-jobs *::before,
+  .hc-jobs *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+`;
